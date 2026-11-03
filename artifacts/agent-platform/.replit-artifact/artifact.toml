@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Agent Platform"
+description = "A commercial workspace for supervising autonomous multi-step AI tasks, reviewing human approval requests, inspecting activity and managing usage-based billing."
+version = "1.0.0"
+id = "artifacts/agent-platform"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20828
+
+[services.development]
+run = "pnpm --filter @workspace/agent-platform run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/agent-platform", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/agent-platform/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20828"
+BASE_PATH = "/"
