@@ -1,210 +1,731 @@
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ErrorBoundary } from '@/components/error-boundary';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import NotFound from '@/pages/not-found';
-import { Route, Switch, useLocation, Router as WouterRouter, Link } from 'wouter';
-import { Activity, ArrowRight, Bell, Check, CheckCircle2, CircleAlert, Clock3, Command, Cpu, CreditCard, Database, ExternalLink, FileSearch, Gauge, History, Layers3, LockKeyhole, Menu, MoreHorizontal, Pause, Plus, Radio, Search, Settings2, Shield, ShieldCheck, SlidersHorizontal, TerminalSquare, Wallet, X } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Bell,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  Clock3,
+  Coins,
+  Command,
+  FileText,
+  Fingerprint,
+  Globe2,
+  Layers3,
+  LockKeyhole,
+  MessageSquareText,
+  MoreHorizontal,
+  Play,
+  Plus,
+  Search,
+  Settings2,
+  Shield,
+  ShieldAlert,
+  Sparkles,
+  Timer,
+  X,
+  Zap,
+} from 'lucide-react';
 
-const queryClient = new QueryClient();
-type Status = 'Running' | 'Needs review' | 'Completed' | 'Paused' | 'Queued';
-type Run = { id:string; title:string; status:Status; createdAt:string; elapsedSeconds:number; estimatedCostUsd:number; steps:{id:string;title:string;status:string;detail:string;timestamp:string}[] };
+type View = 'Overview' | 'Runs' | 'Approvals' | 'Usage' | 'Settings';
+type RunStatus = 'Running' | 'Awaiting approval' | 'Completed' | 'Correcting';
 
-const initialRuns:Run[] = [
-  { id:'run_8f2c1', title:'Map renewable storage startups in Nordics', status:'Running', createdAt:'Today, 10:42 AM', elapsedSeconds:284, estimatedCostUsd:.084, steps:[
-    {id:'s1',title:'Parse research brief',status:'Complete',detail:'Scope understood: 4 countries, 3 storage technologies, funding through 2024.',timestamp:'10:42:08'},
-    {id:'s2',title:'Search public sources',status:'Complete',detail:'Collected 18 public sources across company registries and press releases.',timestamp:'10:42:31'},
-    {id:'s3',title:'Cross-check company data',status:'In progress',detail:'Comparing founding dates and disclosed capacity across source records.',timestamp:'10:43:04'},
-    {id:'s4',title:'Prepare evidence table',status:'Queued',detail:'Output will include a citation for every field.',timestamp:'—'},
-  ]},
-  { id:'run_8f2b9', title:'Normalize Q2 supplier records', status:'Needs review', createdAt:'Today, 9:18 AM', elapsedSeconds:612, estimatedCostUsd:.183, steps:[
-    {id:'s1',title:'Load approved dataset',status:'Complete',detail:'Imported 284 rows from the connected sample workspace.',timestamp:'09:18:12'},
-    {id:'s2',title:'Detect duplicates',status:'Complete',detail:'Found 11 probable matches. 3 have ambiguous legal names.',timestamp:'09:19:06'},
-    {id:'s3',title:'Request merge permission',status:'Needs review',detail:'An external write is required to merge 3 records. Awaiting a human decision.',timestamp:'09:20:17'},
-  ]},
-  { id:'run_8f279', title:'Extract policy changes from 6 filings', status:'Completed', createdAt:'Yesterday, 4:36 PM', elapsedSeconds:438, estimatedCostUsd:.131, steps:[
-    {id:'s1',title:'Read public filings',status:'Complete',detail:'Six documents processed; source links retained.',timestamp:'16:36:12'},
-    {id:'s2',title:'Compare amended clauses',status:'Complete',detail:'Identified four changes and two unchanged sections.',timestamp:'16:38:24'},
-    {id:'s3',title:'Export comparison brief',status:'Complete',detail:'Brief prepared in preview mode. No external file was written.',timestamp:'16:40:15'},
-  ]},
-  { id:'run_8f241', title:'Check regional pricing benchmarks', status:'Paused', createdAt:'Yesterday, 1:05 PM', elapsedSeconds:191, estimatedCostUsd:.057, steps:[
-    {id:'s1',title:'Collect public pricing',status:'Complete',detail:'Eight published price lists identified.',timestamp:'13:05:31'},
-    {id:'s2',title:'Review source coverage',status:'Paused',detail:'Paused by operator before estimates were generated.',timestamp:'13:08:44'},
-  ]},
+type Run = {
+  id: string;
+  title: string;
+  status: RunStatus;
+  owner: string;
+  initials: string;
+  elapsed: string;
+  cost: string;
+  time: string;
+  color: string;
+  steps: string[];
+};
+
+const initialRuns: Run[] = [
+  {
+    id: 'run_8F29',
+    title: 'Competitive landscape brief',
+    status: 'Awaiting approval',
+    owner: 'You',
+    initials: 'JD',
+    elapsed: '02:41',
+    cost: '$0.13',
+    time: '2 min ago',
+    color: 'lavender',
+    steps: ['Planning', 'Web research', 'Reviewing sources', 'Approval required'],
+  },
+  {
+    id: 'run_8F24',
+    title: 'Summarize Q3 customer interviews',
+    status: 'Running',
+    owner: 'Maya Chen',
+    initials: 'MC',
+    elapsed: '01:18',
+    cost: '$0.06',
+    time: '8 min ago',
+    color: 'mint',
+    steps: ['Planning', 'Reading notes', 'Evaluating output', 'Reporting'],
+  },
+  {
+    id: 'run_8F1D',
+    title: 'Extract product themes from feedback',
+    status: 'Completed',
+    owner: 'You',
+    initials: 'JD',
+    elapsed: '00:54',
+    cost: '$0.04',
+    time: '21 min ago',
+    color: 'peach',
+    steps: ['Planning', 'Reading notes', 'Evaluating output', 'Reporting'],
+  },
+  {
+    id: 'run_8F0A',
+    title: 'Prepare weekly research digest',
+    status: 'Correcting',
+    owner: 'Alex Rivera',
+    initials: 'AR',
+    elapsed: '03:07',
+    cost: '$0.16',
+    time: '36 min ago',
+    color: 'blue',
+    steps: ['Planning', 'Web research', 'Correcting summary', 'Reporting'],
+  },
 ];
 
-const nav = [
-  { label:'Workspace', items:[{href:'/',name:'Overview',icon:Layers3},{href:'/runs',name:'Runs',icon:Activity}]},
-  { label:'Governance', items:[{href:'/approvals',name:'Approvals',icon:Shield},{href:'/usage',name:'Usage & billing',icon:Wallet}]},
-  { label:'Configure', items:[{href:'/settings',name:'Settings',icon:Settings2}]},
+const activityItems = [
+  { icon: CheckCircle2, tone: 'success', title: 'Run completed', detail: 'Extract product themes from feedback', time: '21 min ago' },
+  { icon: ShieldAlert, tone: 'warning', title: 'Approval requested', detail: 'External action · Competitive landscape brief', time: '2 min ago' },
+  { icon: Activity, tone: 'info', title: 'Run started', detail: 'Summarize Q3 customer interviews', time: '8 min ago' },
 ];
 
-function formatDuration(s:number){return `${Math.floor(s/60)}m ${String(s%60).padStart(2,'0')}s`;}
-function money(n:number){return `$${n.toFixed(3)}`;}
-function StatusPill({status}:{status:string}) {
-  const cls = status==='Running' || status==='In progress' ? 'bg-[#e4f3ed] text-[#276b51]' : status==='Needs review' ? 'bg-[#fff2d9] text-[#885b16]' : status==='Completed' || status==='Complete' ? 'bg-[#e8efeb] text-[#48675a]' : status==='Paused' ? 'bg-[#edf0f2] text-[#65727a]' : 'bg-[#f1eee8] text-[#827769]';
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[.02em] ${cls}`}><span className={`h-1.5 w-1.5 rounded-full ${status==='Running'||status==='In progress'?'bg-[#3e9c72]':status==='Needs review'?'bg-[#cf972d]':status==='Completed'||status==='Complete'?'bg-[#789485]':'bg-[#98a1a6]'}`}/>{status}</span>;
+const navItems: { name: View; icon: typeof Activity; count?: string }[] = [
+  { name: 'Overview', icon: Layers3 },
+  { name: 'Runs', icon: Activity },
+  { name: 'Approvals', icon: Shield, count: '1' },
+  { name: 'Usage', icon: Coins },
+  { name: 'Settings', icon: Settings2 },
+];
+
+function StatusBadge({ status }: { status: RunStatus }) {
+  const classes: Record<RunStatus, string> = {
+    Running: 'status-running',
+    'Awaiting approval': 'status-awaiting',
+    Completed: 'status-completed',
+    Correcting: 'status-correcting',
+  };
+  return (
+    <span className={`status-badge ${classes[status]}`}>
+      <span className="status-dot" />
+      {status}
+    </span>
+  );
 }
 
-function AppFrame({children, pageTitle, pageHint}:{children:ReactNode;pageTitle:string;pageHint:string}) {
-  const [location] = useLocation();
-  const [mobileOpen,setMobileOpen]=useState(false);
-  const [searchOpen,setSearchOpen]=useState(false);
-  return <div className="min-h-[100dvh] bg-[#f4f3ee] text-[#202e39]">
-    <aside className={`fixed inset-y-0 left-0 z-40 flex w-[238px] flex-col bg-[#202f3a] text-[#dfe6e7] transition-transform duration-200 md:translate-x-0 ${mobileOpen?'translate-x-0':'-translate-x-full'}`}>
-      <div className="flex h-[72px] items-center gap-3 border-b border-white/10 px-5">
-        <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#8dc7ae] text-[#1f363b]"><Command size={18} strokeWidth={2.4}/></div>
-        <div><div className="text-[15px] font-extrabold tracking-[-.04em] text-[#f5f6f1]">relay<span className="text-[#8dc7ae]">/</span></div><div className="mt-0.5 text-[9px] font-semibold uppercase tracking-[.17em] text-[#a5b2b7]">Agent control plane</div></div>
+function DemoTag() {
+  return <span className="demo-tag"><span className="demo-dot" />Sample data</span>;
+}
+
+function Header({
+  activeView,
+  onNewRun,
+  onSearch,
+  onNotify,
+}: {
+  activeView: View;
+  onNewRun: () => void;
+  onSearch: (value: string) => void;
+  onNotify: () => void;
+}) {
+  return (
+    <header className="topbar">
+      <div className="crumbs">
+        <span>Workspace</span><ChevronRight size={14} /><strong>{activeView}</strong>
       </div>
-      <div className="px-3 pt-6">
-        <button className="flex w-full items-center gap-3 rounded-lg border border-white/10 bg-white/[.045] px-3 py-2.5 text-left transition hover:bg-white/[.08]" onClick={()=>setSearchOpen(true)}><Search size={15} className="text-[#a5b2b7]"/><span className="flex-1 text-xs text-[#b6c1c4]">Search workspace</span><span className="mono rounded border border-white/10 px-1.5 py-0.5 text-[9px] text-[#87979c]">⌘ K</span></button>
+      <div className="topbar-actions">
+        <label className="searchbox">
+          <Search size={15} />
+          <input aria-label="Search runs" placeholder="Search anything..." onChange={(event) => onSearch(event.target.value)} />
+          <kbd><Command size={11} /> K</kbd>
+        </label>
+        <button className="icon-button notification-button" aria-label="Notifications" onClick={onNotify}><Bell size={17} /><i /></button>
+        <button className="primary-button top-new-run" onClick={onNewRun}><Plus size={16} /> New run</button>
+        <button className="avatar avatar-header" aria-label="Open profile">JD</button>
       </div>
-      <div className="mt-6 flex-1 px-3">
-        {nav.map(group=><div className="mb-6" key={group.label}><div className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.18em] text-[#839399]">{group.label}</div>{group.items.map(({href,name,icon:Icon})=><Link key={href} href={href} onClick={()=>setMobileOpen(false)} className={`group mb-1 flex items-center gap-3 rounded-md px-3 py-[9px] text-[12px] font-semibold transition ${location===href?'bg-[#31434d] text-white':'text-[#b3c0c3] hover:bg-white/[.055] hover:text-white'}`}><Icon size={15} strokeWidth={1.9} className={location===href?'text-[#8dc7ae]':'text-[#8b9ba0]'}/>{name}{name==='Approvals'&&<span className="ml-auto rounded-full bg-[#c89037] px-1.5 py-[2px] text-[9px] font-bold text-white">1</span>}</Link>)}</div>)}
+    </header>
+  );
+}
+
+function Sidebar({ activeView, onNavigate }: { activeView: View; onNavigate: (view: View) => void }) {
+  return (
+    <aside className="sidebar">
+      <div className="brand-row">
+        <div className="brand-mark"><Sparkles size={19} strokeWidth={2.2} /></div>
+        <div className="brand-name">relay<span>.</span></div>
+        <button className="workspace-switch" aria-label="Switch workspace"><ChevronDown size={15} /></button>
       </div>
-      <div className="mx-3 mb-4 rounded-lg border border-white/10 bg-white/[.035] p-3.5">
-        <div className="mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#d2a65d]"/><span className="text-[10px] font-bold uppercase tracking-[.1em] text-[#d4dedf]">Preview environment</span></div>
-        <p className="text-[10px] leading-[1.65] text-[#a0afb3]">Sample records only. Live model and billing connections are not configured.</p>
-        <Link href="/settings" className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-[#8dc7ae] hover:text-[#b0dfc7]">Connection settings <ArrowRight size={12}/></Link>
+      <div className="workspace-label">WORKSPACE</div>
+      <nav className="side-nav" aria-label="Main navigation">
+        {navItems.map(({ name, icon: Icon, count }) => (
+          <button
+            key={name}
+            className={`nav-link ${activeView === name ? 'nav-link-active' : ''}`}
+            onClick={() => onNavigate(name)}
+          >
+            <Icon size={17} strokeWidth={1.8} />
+            <span>{name}</span>
+            {count && <span className="nav-count">{count}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="sidebar-spacer" />
+      <div className="sidebar-connect-card">
+        <div className="connect-card-icon"><Zap size={15} /></div>
+        <div className="connect-card-title">Almost ready</div>
+        <p>Connect Claude and Stripe to enable live agent runs.</p>
+        <div className="connect-progress"><span /></div>
+        <div className="connect-progress-meta"><span>Setup progress</span><b>0 / 2</b></div>
+        <button onClick={() => onNavigate('Settings')} className="connect-link">View setup <ArrowRight size={13} /></button>
       </div>
-      <button className="flex h-[62px] items-center gap-3 border-t border-white/10 px-5 text-left hover:bg-white/[.04]"><div className="grid h-8 w-8 place-items-center rounded-full bg-[#40535d] text-[10px] font-bold text-[#dce7e4]">OP</div><div className="min-w-0 flex-1"><div className="text-[11px] font-bold text-[#e9eeee]">Ops team</div><div className="text-[9px] text-[#93a2a7]">Workspace owner</div></div><MoreHorizontal size={16} className="text-[#93a2a7]"/></button>
+      <div className="profile-row">
+        <div className="avatar avatar-sidebar">JD</div>
+        <div className="profile-copy"><strong>Jordan Davis</strong><span>Free workspace</span></div>
+        <button className="more-button" aria-label="More profile options"><MoreHorizontal size={18} /></button>
+      </div>
     </aside>
-    {mobileOpen&&<button aria-label="Close navigation" onClick={()=>setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#18232b]/40 md:hidden"/>}
-    <main className="min-h-[100dvh] md:pl-[238px]">
-      <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-[#dcded8] bg-[#f7f6f1]/95 px-4 backdrop-blur md:px-8">
-        <div className="flex items-center gap-3"><button aria-label="Open navigation" className="md:hidden" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><div className="text-[11px] text-[#78858a]">Relay <span className="mx-1.5 text-[#b3b9b7]">/</span><span className="font-semibold text-[#34454f]">{pageTitle}</span></div></div>
-        <div className="flex items-center gap-3"><div className="hidden items-center gap-2 rounded-full border border-[#e2d7bd] bg-[#f8f1df] px-3 py-1.5 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#bd8e3d]"/><span className="text-[10px] font-bold text-[#806332]">Demo data</span></div><div className="hidden h-5 border-l border-[#d9dcd5] sm:block"/><button title="Notifications" className="relative rounded-md p-2 text-[#68777c] transition hover:bg-[#e9e9e3]"><Bell size={16}/><span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#b77749]"/></button><div className="grid h-7 w-7 place-items-center rounded-full bg-[#dce9e2] text-[9px] font-extrabold text-[#345b4d]">OP</div></div>
-      </header>
-      <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><div className="mb-1.5 text-[9px] font-bold uppercase tracking-[.2em] text-[#76877f]">{pageHint}</div><h1 className="text-[25px] font-extrabold tracking-[-.045em] text-[#23323c] md:text-[29px]">{pageTitle}</h1></div><div className="mono text-[9px] text-[#8b9696]">WORKSPACE / DEMO-01</div></div>
-        {children}
+  );
+}
+
+function PageHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="page-heading">
+      <div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function IntegrationNotice({ onSettings, onDismiss }: { onSettings: () => void; onDismiss: () => void }) {
+  return (
+    <div className="integration-notice">
+      <div className="notice-symbol"><CircleAlert size={18} /></div>
+      <div className="notice-content">
+        <strong>Live runs are not connected</strong>
+        <span>Claude and Stripe are required before tasks can execute or incur charges. Nothing runs in this preview.</span>
+      </div>
+      <button className="notice-action" onClick={onSettings}>Review setup <ArrowRight size={14} /></button>
+      <button className="notice-close" aria-label="Dismiss notice" onClick={onDismiss}><X size={15} /></button>
+    </div>
+  );
+}
+
+function MetricCard({
+  icon: Icon,
+  label,
+  value,
+  trend,
+  color,
+  footnote,
+}: {
+  icon: typeof Activity;
+  label: string;
+  value: string;
+  trend?: string;
+  color: string;
+  footnote: string;
+}) {
+  return (
+    <div className="metric-card">
+      <div className="metric-top">
+        <div className={`metric-icon ${color}`}><Icon size={17} /></div>
+        {trend && <span className="metric-trend"><ArrowUpRight size={13} />{trend}</span>}
+        {!trend && <span className="metric-period">Today</span>}
+      </div>
+      <div className="metric-label">{label}</div>
+      <div className="metric-value">{value}</div>
+      <div className="metric-footnote">{footnote}</div>
+    </div>
+  );
+}
+
+function PipelinePanel() {
+  const steps = [
+    { title: 'Planning', state: 'done', icon: Sparkles },
+    { title: 'Tool execution', state: 'done', icon: Globe2 },
+    { title: 'Evaluation', state: 'active', icon: Fingerprint },
+    { title: 'Correction', state: 'next', icon: Settings2 },
+    { title: 'Reporting', state: 'next', icon: FileText },
+  ];
+  return (
+    <section className="panel pipeline-panel">
+      <div className="panel-heading">
+        <div><h2>Agent workflow</h2><p>Resilient, multi-step execution lifecycle</p></div>
+        <span className="live-state"><i /> Sample run</span>
+      </div>
+      <div className="pipeline-track">
+        {steps.map(({ title, state, icon: Icon }, index) => (
+          <div className={`pipeline-step pipeline-${state}`} key={title}>
+            <div className="pipeline-connector before">{index > 0 && <span />}</div>
+            <div className="pipeline-node">
+              {state === 'done' ? <Check size={13} /> : <Icon size={14} />}
+            </div>
+            <div className="pipeline-connector after">{index < steps.length - 1 && <span />}</div>
+            <span className="pipeline-title">{title}</span>
+            <small>{state === 'done' ? 'Complete' : state === 'active' ? 'In progress' : 'Up next'}</small>
+          </div>
+        ))}
+      </div>
+      <div className="pipeline-footer">
+        <span><span className="pulse-dot" /> Demo lifecycle · no agent is executing</span>
+        <span>Human review interrupts before external actions</span>
+      </div>
+    </section>
+  );
+}
+
+function RunRow({ run, onClick }: { run: Run; onClick: () => void }) {
+  return (
+    <button className="run-row" onClick={onClick}>
+      <div className={`run-symbol run-symbol-${run.color}`}><Sparkles size={15} /></div>
+      <div className="run-main">
+        <strong>{run.title}</strong>
+        <span>{run.id} <i /> {run.owner} <i /> {run.time}</span>
+      </div>
+      <StatusBadge status={run.status} />
+      <div className="run-elapsed"><Clock3 size={13} />{run.elapsed}</div>
+      <div className="run-cost">{run.cost}</div>
+      <ChevronRight className="run-chevron" size={16} />
+    </button>
+  );
+}
+
+function RecentRuns({
+  runs,
+  onSelect,
+  onViewAll,
+}: {
+  runs: Run[];
+  onSelect: (run: Run) => void;
+  onViewAll: () => void;
+}) {
+  return (
+    <section className="panel recent-panel">
+      <div className="panel-heading">
+        <div><h2>Recent runs <DemoTag /></h2><p>Latest agent activity across your workspace</p></div>
+        <button className="text-action" onClick={onViewAll}>View all <ArrowRight size={14} /></button>
+      </div>
+      <div className="run-list">
+        {runs.slice(0, 4).map((run) => <RunRow key={run.id} run={run} onClick={() => onSelect(run)} />)}
+      </div>
+      <div className="panel-bottom-note"><LockKeyhole size={13} /> Demo records only · not persisted or connected to a live agent</div>
+    </section>
+  );
+}
+
+function ApprovalCard({
+  status,
+  onApprove,
+  onFeedback,
+}: {
+  status: 'pending' | 'approved' | 'feedback';
+  onApprove: () => void;
+  onFeedback: () => void;
+}) {
+  return (
+    <section className={`approval-card ${status !== 'pending' ? 'approval-card-resolved' : ''}`}>
+      <div className="approval-card-top">
+        <div className="approval-icon"><ShieldAlert size={17} /></div>
+        <span className="approval-label">{status === 'pending' ? 'NEEDS YOUR REVIEW' : 'PREVIEW ACTION RECORDED'}</span>
+        <span className="approval-time">2 min ago</span>
+      </div>
+      <h3>Publish research summary</h3>
+      <p className="approval-description">The agent wants to write a summary to the shared project log. This is an external action and requires supervisor approval.</p>
+      <div className="approval-action-detail">
+        <div className="action-detail-icon"><FileText size={16} /></div>
+        <div><span>PROPOSED ACTION</span><strong>Write to project markdown log</strong></div>
+        <span className="risk-pill"><span />External</span>
+      </div>
+      {status === 'pending' ? (
+        <>
+          <div className="approval-progress"><span>Paused at approval gate</span><b>3 of 5 steps</b></div>
+          <div className="approval-buttons">
+            <button className="approve-button" onClick={onApprove}><Check size={15} /> Approve in preview</button>
+            <button className="feedback-button" onClick={onFeedback}><MessageSquareText size={15} /> Provide feedback</button>
+          </div>
+          <div className="approval-disclaimer"><LockKeyhole size={12} /> Preview only — no external action will be performed</div>
+        </>
+      ) : (
+        <div className="approval-resolved-message">
+          <CheckCircle2 size={16} />
+          {status === 'approved' ? 'Preview approval recorded. The agent did not resume.' : 'Preview feedback recorded. The agent did not resume.'}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ActivityPanel() {
+  return (
+    <section className="panel activity-panel">
+      <div className="panel-heading">
+        <div><h2>Activity <DemoTag /></h2><p>Workspace events</p></div>
+        <button className="icon-button plain-button" aria-label="More activity options"><MoreHorizontal size={18} /></button>
+      </div>
+      <div className="activity-list">
+        {activityItems.map(({ icon: Icon, tone, title, detail, time }) => (
+          <div className="activity-item" key={title}>
+            <div className={`activity-icon activity-${tone}`}><Icon size={15} /></div>
+            <div className="activity-copy"><strong>{title}</strong><span>{detail}</span><small>{time}</small></div>
+          </div>
+        ))}
+      </div>
+      <button className="activity-link">View activity log <ArrowRight size={13} /></button>
+    </section>
+  );
+}
+
+function Overview({
+  runs,
+  approvalState,
+  showIntegrationNotice,
+  onSettings,
+  onDismissNotice,
+  onNewRun,
+  onApprove,
+  onFeedback,
+  onSelectRun,
+  onViewAll,
+}: {
+  runs: Run[];
+  approvalState: 'pending' | 'approved' | 'feedback';
+  showIntegrationNotice: boolean;
+  onSettings: () => void;
+  onDismissNotice: () => void;
+  onNewRun: () => void;
+  onApprove: () => void;
+  onFeedback: () => void;
+  onSelectRun: (run: Run) => void;
+  onViewAll: () => void;
+}) {
+  return (
+    <main className="main-content">
+      {showIntegrationNotice && <IntegrationNotice onSettings={onSettings} onDismiss={onDismissNotice} />}
+      <PageHeading
+        eyebrow="WEDNESDAY, NOVEMBER 4"
+        title="Good morning, Jordan"
+        description="Here's what's happening across your agent workspace."
+        action={<button className="primary-button page-new-run" onClick={onNewRun}><Plus size={16} /> Create a task</button>}
+      />
+      <div className="metric-grid">
+        <MetricCard icon={Activity} label="Active runs" value="2" trend="+1" color="metric-violet" footnote="vs. previous 7 days" />
+        <MetricCard icon={ShieldAlert} label="Needs approval" value="1" color="metric-amber" footnote="Waiting on your review" />
+        <MetricCard icon={CheckCircle2} label="Completed today" value="12" trend="+18%" color="metric-green" footnote="vs. previous 7 days" />
+        <MetricCard icon={Coins} label="Usage today" value="$0.39" color="metric-blue" footnote="Illustrative sample amount" />
+      </div>
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>All metrics and activity shown are sample data. No agent runs or charges are active.</span><DemoTag /></div>
+      <PipelinePanel />
+      <div className="dashboard-lower">
+        <RecentRuns runs={runs} onSelect={onSelectRun} onViewAll={onViewAll} />
+        <div className="dashboard-right">
+          <ApprovalCard status={approvalState} onApprove={onApprove} onFeedback={onFeedback} />
+          <ActivityPanel />
+        </div>
       </div>
     </main>
-    {searchOpen&&<Modal title="Search this workspace" onClose={()=>setSearchOpen(false)}><div className="flex items-center gap-3 rounded-md border border-[#d6ddd7] bg-[#fbfbf7] px-3 py-2.5"><Search size={15} className="text-[#7f8d8e]"/><input autoFocus placeholder="Find a run, approval or setting…" className="w-full bg-transparent text-sm outline-none"/></div><div className="mt-4 text-[10px] leading-5 text-[#82908e]">Search is a preview control. Sample workspace records are shown across the console.</div><div className="mt-3 space-y-1">{['Map renewable storage startups in Nordics','Normalize Q2 supplier records','Approval queue'].map((x,i)=><Link onClick={()=>setSearchOpen(false)} href={i===2?'/approvals':'/runs'} key={x} className="flex items-center justify-between rounded-md px-3 py-2 text-xs font-semibold text-[#364850] hover:bg-[#eef2ed]">{x}<ArrowRight size={13}/></Link>)}</div></Modal>}
-    <div className="fixed bottom-3 right-4 z-10 hidden items-center gap-1.5 text-[9px] text-[#929b99] md:flex"><LockKeyhole size={11}/> No live tasks or charges in this preview</div>
-  </div>;
+  );
 }
 
-function Modal({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}) {
-  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#18252d]/45 p-4 backdrop-blur-[2px]" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><section className="fade-in w-full max-w-[460px] rounded-xl border border-[#d9ded7] bg-[#fafaf6] p-5 shadow-[0_24px_80px_rgba(29,43,50,.22)]"><div className="mb-4 flex items-center justify-between"><h2 className="text-[16px] font-extrabold tracking-[-.03em]">{title}</h2><button aria-label="Close" onClick={onClose} className="rounded p-1 text-[#758282] hover:bg-[#e9ece6]"><X size={17}/></button></div>{children}</section></div>;
-}
-
-function SectionTitle({title,detail,action}:{title:string;detail?:string;action?:ReactNode}) {
-  return <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-[13px] font-extrabold tracking-[-.02em]">{title}</h2>{detail&&<p className="mt-1 text-[10px] text-[#82908e]">{detail}</p>}</div>{action}</div>;
-}
-
-function HeaderAction({onClick,children}:{onClick:()=>void;children:ReactNode}) {
-  return <button onClick={onClick} className="inline-flex items-center gap-2 rounded-md bg-[#2d7760] px-3.5 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#235f4d] active:translate-y-px">{children}</button>;
-}
-
-function EmptyState({title,detail}:{title:string;detail:string}) {
-  return <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#d6dbd4] bg-[#fbfbf7] px-6 py-12 text-center"><div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#e8eee8] text-[#638676]"><Layers3 size={18}/></div><div className="text-sm font-bold text-[#45565b]">{title}</div><p className="mt-1.5 max-w-sm text-xs leading-5 text-[#84908e]">{detail}</p></div>;
-}
-
-function NotConnectedBanner({compact=false}:{compact?:boolean}) {
-  return <div className={`flex ${compact?'items-start':'items-center'} gap-3 border border-[#e6d5b6] bg-[#faf3e5] ${compact?'rounded-md p-3':'rounded-lg px-4 py-3'}`}><div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#f0e2c8] text-[#946e30]"><CircleAlert size={16}/></div><div className="min-w-0 flex-1"><div className="text-[11px] font-extrabold text-[#72572f]">Live execution is not connected</div><div className="mt-0.5 text-[10px] leading-4 text-[#8a734a]">Claude and Stripe are not configured. This console contains sample data only; no real task execution, approvals, or charges occur.</div></div><Link href="/settings" className="shrink-0 text-[10px] font-bold text-[#89662e] underline decoration-[#cbb98f] underline-offset-2 hover:text-[#62461f]">View setup</Link></div>;
-}
-
-function NewRunModal({onClose,onPreview}:{onClose:()=>void;onPreview:(title:string)=>void}) {
-  const [title,setTitle]=useState('');
-  return <Modal title="Prepare a run" onClose={onClose}><div className="mb-4 rounded-md border border-[#e6d5b6] bg-[#faf3e5] p-3 text-[11px] leading-5 text-[#80663b]"><b>Preview only.</b> A live run cannot be started because Claude is not connected. Saving below creates a local sample record only.</div><label className="mb-1.5 block text-[10px] font-bold text-[#546468]">Task brief</label><textarea value={title} onChange={e=>setTitle(e.target.value)} placeholder="Describe a bounded research or data task…" rows={4} className="w-full resize-none rounded-md border border-[#d7ddd6] bg-[#fffefa] p-3 text-xs leading-5 outline-none transition focus:border-[#74a990] focus:ring-2 focus:ring-[#74a990]/15"/><div className="mt-3 flex items-center justify-between"><span className="text-[9px] text-[#87918e]">No connectors • no external actions • no charges</span><button disabled={!title.trim()} onClick={()=>{onPreview(title.trim());onClose();}} className="rounded-md bg-[#304b43] px-3.5 py-2 text-[10px] font-bold text-white transition hover:bg-[#243d36] disabled:cursor-not-allowed disabled:opacity-40">Add sample run</button></div></Modal>;
-}
-
-function Overview({runs,setRuns}:{runs:Run[];setRuns:Dispatch<SetStateAction<Run[]>>}) {
-  const [newOpen,setNewOpen]=useState(false);
-  const [filter,setFilter]=useState('All activity');
-  const activities=[{time:'10:43:04',event:'Source cross-check started',run:'Map renewable storage startups in Nordics',type:'Run event',tone:'green'},{time:'10:42:31',event:'18 public sources collected',run:'Map renewable storage startups in Nordics',type:'Research',tone:'green'},{time:'10:21:10',event:'External merge request needs review',run:'Normalize Q2 supplier records',type:'Approval',tone:'amber'},{time:'09:20:17',event:'Human review requested',run:'Normalize Q2 supplier records',type:'Gate',tone:'amber'},{time:'Yesterday',event:'Comparison brief prepared in preview',run:'Extract policy changes from 6 filings',type:'Output',tone:'slate'}];
-  return <div className="fade-in space-y-6">
-    <NotConnectedBanner/>
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {[{label:'Active runs',value:'1',icon:Activity,foot:'1 running · 1 awaiting review',color:'text-[#397e62]',accent:'bg-[#e5f0e9]'},{label:'Awaiting your review',value:'1',icon:Shield,foot:'External write held at gate',color:'text-[#a6792f]',accent:'bg-[#f5edda]'},{label:'Sample usage today',value:'$0.267',icon:Gauge,foot:'Preview estimate · not billed',color:'text-[#4e6574]',accent:'bg-[#e9eff0]'},{label:'Connected services',value:'0 / 2',icon:Radio,foot:'Claude · Stripe not connected',color:'text-[#8e6551]',accent:'bg-[#f3e8e2]'}].map(item=><div key={item.label} className="panel p-4 transition hover:-translate-y-0.5 hover:shadow-sm"><div className="flex items-start justify-between"><span className="text-[10px] font-bold uppercase tracking-[.1em] text-[#7e8b89]">{item.label}</span><span className={`grid h-7 w-7 place-items-center rounded-md ${item.accent} ${item.color}`}><item.icon size={14}/></span></div><div className="mt-3 text-[25px] font-extrabold tracking-[-.055em]">{item.value}</div><div className="mt-1 text-[9px] text-[#84908e]">{item.foot}</div></div>)}
-    </div>
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.9fr)]">
-      <section className="panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e6df] px-4 py-4 md:px-5"><div><SectionTitle title="Agent runs" detail="Sample records · state changes shown as a reviewable lifecycle"/></div><HeaderAction onClick={()=>setNewOpen(true)}><Plus size={14}/> Prepare run</HeaderAction></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[610px] text-left"><thead><tr className="border-b border-[#e6e7e1] bg-[#f7f7f2] text-[9px] uppercase tracking-[.13em] text-[#899390]"><th className="px-5 py-3 font-bold">Task</th><th className="px-3 py-3 font-bold">State</th><th className="px-3 py-3 font-bold">Runtime</th><th className="px-3 py-3 font-bold">Est. cost</th><th className="px-4 py-3"/></tr></thead><tbody>{runs.slice(0,4).map(run=><tr key={run.id} className="group border-b border-[#ecece6] last:border-0 hover:bg-[#f9faf5]"><td className="px-5 py-3.5"><div className="max-w-[340px] truncate text-[11px] font-bold text-[#34454d]">{run.title}</div><div className="mono mt-1 text-[9px] text-[#98a09e]">{run.id} <span className="mx-1">·</span>{run.createdAt}</div></td><td className="px-3 py-3.5"><StatusPill status={run.status}/></td><td className="mono px-3 py-3.5 text-[10px] text-[#657579]">{formatDuration(run.elapsedSeconds)}</td><td className="mono px-3 py-3.5 text-[10px] font-medium text-[#52665c]">{money(run.estimatedCostUsd)}</td><td className="px-4 py-3.5"><Link href="/runs" className="text-[#87938f] opacity-0 transition group-hover:opacity-100 hover:text-[#28664f]"><ArrowRight size={15}/></Link></td></tr>)}</tbody></table></div>
-        <div className="flex justify-between border-t border-[#e7e8e2] px-5 py-3"><span className="text-[9px] text-[#899490]">Showing sample runs only</span><Link href="/runs" className="text-[10px] font-bold text-[#39755e] hover:underline">Inspect history <ArrowRight className="ml-1 inline" size={12}/></Link></div>
-      </section>
-      <section className="panel p-4 md:p-5"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-[13px] font-extrabold">Activity stream</h2><p className="mt-1 text-[10px] text-[#82908e]">A trace of each visible transition</p></div><span className="mono rounded bg-[#eef0e9] px-2 py-1 text-[9px] text-[#73817e]">DEMO FEED</span></div><div className="relative space-y-0 before:absolute before:bottom-3 before:left-[5px] before:top-2 before:w-px before:bg-[#dfe4dd]">{activities.filter(a=>filter==='All activity'||a.type===filter).map((a,i)=><div key={i} className="relative flex gap-3 pb-4 last:pb-1"><span className={`relative z-10 mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-[3px] border-[#fcfcf8] ${a.tone==='green'?'bg-[#5b9c78]':a.tone==='amber'?'bg-[#c79a48]':'bg-[#87949a]'}`}/><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold text-[#405158]">{a.event}</span><span className="mono shrink-0 text-[8px] text-[#9aa29f]">{a.time}</span></div><div className="mt-1 truncate text-[9px] text-[#84908e]">{a.run}</div></div></div>)}</div><div className="mt-3 flex gap-1 border-t border-[#e8e9e2] pt-3">{['All activity','Approval','Research'].map(f=><button key={f} onClick={()=>setFilter(f)} className={`rounded px-2 py-1 text-[9px] font-semibold transition ${filter===f?'bg-[#e7efe9] text-[#32694f]':'text-[#87918e] hover:bg-[#f0f1eb]'}`}>{f}</button>)}</div></section>
-    </div>
-    <div className="grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
-      <div className="panel p-4 md:p-5"><SectionTitle title="Connection health" detail="Services required before live execution or billing can begin" action={<Link href="/settings" className="text-[10px] font-bold text-[#40745e]">Manage connections <ArrowRight className="ml-1 inline" size={12}/></Link>}/><div className="grid gap-2 sm:grid-cols-2">{[{name:'Claude',desc:'Model provider',icon:Cpu},{name:'Stripe',desc:'Billing connection',icon:CreditCard}].map(x=><div key={x.name} className="flex items-center gap-3 rounded-md border border-[#e5e7e0] bg-[#fafaf6] p-3"><span className="grid h-8 w-8 place-items-center rounded-md bg-[#f4ebdf] text-[#92744c]"><x.icon size={15}/></span><div className="flex-1"><div className="text-[10px] font-bold">{x.name}</div><div className="text-[9px] text-[#89938f]">{x.desc}</div></div><span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#a27538]"><span className="h-1.5 w-1.5 rounded-full bg-[#c2974e]"/>Not connected</span></div>)}</div></div>
-      <div className="flex items-center gap-3 rounded-lg border border-[#d7e1d8] bg-[#eaf0e9] p-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#d8e8dd] text-[#42735a]"><ShieldCheck size={17}/></span><div><div className="text-[11px] font-extrabold text-[#3b574a]">Human approval stays in the loop</div><p className="mt-1 text-[10px] leading-4 text-[#6f8178]">External writes pause at the review gate. Nothing leaves this preview workspace.</p></div></div>
-    </div>
-    {newOpen&&<NewRunModal onClose={()=>setNewOpen(false)} onPreview={title=>setRuns(prev=>[{id:`demo_${Math.random().toString(16).slice(2,7)}`,title,status:'Queued',createdAt:'Just now · preview',elapsedSeconds:0,estimatedCostUsd:0,steps:[{id:'s1',title:'Run draft created',status:'Queued',detail:'Preview record only. No model connection is configured, so the task was not executed.',timestamp:'Just now'}]},...prev])}/>}
-  </div>;
-}
-
-function RunsPage({runs,setRuns}:{runs:Run[];setRuns:Dispatch<SetStateAction<Run[]>>}) {
-  const [selected,setSelected]=useState(runs[0]?.id??'');
-  const [statusFilter,setStatusFilter]=useState('All states');
-  const current=runs.find(r=>r.id===selected)??runs[0];
-  const shown=runs.filter(r=>statusFilter==='All states'||r.status===statusFilter);
-  return <div className="fade-in space-y-5"><NotConnectedBanner/><div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_390px]">
-    <section className="panel overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e6df] p-4"><div><h2 className="text-[13px] font-extrabold">Run history</h2><p className="mt-1 text-[10px] text-[#899490]">Every row is sample data; no tasks have been run.</p></div><div className="flex items-center gap-2"><SlidersHorizontal size={13} className="text-[#87918d]"/><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="rounded-md border border-[#dfe2db] bg-[#fbfbf7] px-2.5 py-2 text-[10px] font-semibold outline-none"><option>All states</option>{['Running','Needs review','Completed','Paused','Queued'].map(x=><option key={x}>{x}</option>)}</select></div></div>
-      {shown.length===0?<div className="p-5"><EmptyState title="No runs in this state" detail="Try another state filter, or prepare a clearly labeled sample run from the overview."/></div>:<div className="divide-y divide-[#ecece6]">{shown.map(run=><button onClick={()=>setSelected(run.id)} key={run.id} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 text-left transition md:grid-cols-[minmax(0,1fr)_120px_80px] ${selected===run.id?'bg-[#eef3ec]':'hover:bg-[#fafaf6]'}`}><div className="min-w-0"><div className="truncate text-[11px] font-bold text-[#394b52]">{run.title}</div><div className="mono mt-1 text-[9px] text-[#98a09e]">{run.id} · {run.createdAt}</div></div><div className="justify-self-start"><StatusPill status={run.status}/></div><div className="mono hidden text-right text-[10px] text-[#70807f] md:block">{money(run.estimatedCostUsd)}</div></button>)}</div>}
-      <div className="flex items-center gap-2 border-t border-[#e5e6df] px-4 py-3 text-[9px] text-[#85918d]"><CircleAlert size={12} className="text-[#b38a46]"/>This history is illustrative. No task execution has occurred.</div>
-    </section>
-    {current?<section className="panel p-4 md:p-5"><div className="flex items-start justify-between gap-3"><div><span className="mono text-[9px] text-[#87938e]">{current.id}</span><h2 className="mt-1 text-[14px] font-extrabold leading-5">{current.title}</h2><p className="mt-1.5 text-[9px] text-[#87928f]">{current.createdAt} · sample lifecycle</p></div><StatusPill status={current.status}/></div><div className="my-4 grid grid-cols-2 gap-2"><div className="rounded-md bg-[#f2f3ed] p-3"><div className="text-[8px] font-bold uppercase tracking-[.13em] text-[#87928e]">Elapsed</div><div className="mono mt-1.5 text-[13px] font-medium">{formatDuration(current.elapsedSeconds)}</div></div><div className="rounded-md bg-[#f2f3ed] p-3"><div className="text-[8px] font-bold uppercase tracking-[.13em] text-[#87928e]">Est. runtime</div><div className="mono mt-1.5 text-[13px] font-medium">{money(current.estimatedCostUsd)}</div></div></div><div className="mb-3 flex items-center justify-between"><h3 className="text-[10px] font-extrabold uppercase tracking-[.12em] text-[#677775]">Lifecycle trace</h3><span className="mono text-[8px] text-[#9aa29f]">{current.steps.length} transitions</span></div><div className="relative space-y-0 before:absolute before:bottom-4 before:left-[7px] before:top-2 before:w-px before:bg-[#dce2da]">{current.steps.map(step=><div key={step.id} className="relative flex gap-3 pb-4 last:pb-0"><span className={`relative z-10 mt-1 grid h-[15px] w-[15px] shrink-0 place-items-center rounded-full border-2 border-[#fafaf6] ${step.status==='Complete'?'bg-[#6b9a7c]':step.status==='In progress'?'bg-[#d2a451]':step.status==='Needs review'?'bg-[#c58b38]':'bg-[#a9b1ac]'}`}>{step.status==='Complete'&&<Check size={9} className="text-white"/>}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-1"><div className="text-[10px] font-bold text-[#415259]">{step.title}</div><span className="mono text-[8px] text-[#9aa39f]">{step.timestamp}</span></div><p className="mt-1 text-[9px] leading-[1.55] text-[#7c8986]">{step.detail}</p><div className="mt-1"><StatusPill status={step.status}/></div></div></div>)}</div><div className="mt-5 rounded-md border border-[#e7dcc4] bg-[#faf4e8] p-3 text-[9px] leading-4 text-[#87724c]">Cost and runtime are illustrative estimates only. No provider usage or billable work exists.</div>{current.status==='Running'&&<button onClick={()=>setRuns(prev=>prev.map(r=>r.id===current.id?{...r,status:'Paused',steps:r.steps.map((s,i)=>i===r.steps.findIndex(x=>x.status==='In progress')?{...s,status:'Paused',detail:'Paused in preview by operator. No task was running.'}:s)}):r))} className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-[#d7ddd6] py-2 text-[10px] font-bold text-[#55656a] transition hover:bg-[#f0f2ed]"><Pause size={13}/> Pause in preview</button>}</section>:<EmptyState title="Select a run" detail="Choose a sample run to inspect its state transitions."/>}
-  </div></div>;
-}
-
-function ApprovalsPage() {
-  const [status,setStatus]=useState('Pending review');
-  const [feedbackOpen,setFeedbackOpen]=useState(false);
-  const [feedback,setFeedback]=useState('');
-  const [saved,setSaved]=useState(false);
-  const [confirm,setConfirm]=useState(false);
-  return <div className="fade-in space-y-5"><div className="flex items-center justify-between rounded-lg border border-[#ead9b8] bg-[#faf2e2] px-4 py-3"><div className="flex items-center gap-3"><div className="grid h-8 w-8 place-items-center rounded-md bg-[#f0e2c8] text-[#a67b33]"><Shield size={16}/></div><div><div className="text-[11px] font-extrabold text-[#715831]">Human gate active</div><div className="text-[10px] text-[#8e784e]">This request is a sample. No external action is possible in this preview.</div></div></div><span className="mono text-[9px] text-[#9b855e]">APPROVAL / DEMO</span></div>
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-    <section className="panel overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e6df] p-4 md:px-5"><div><div className="flex items-center gap-2"><h2 className="text-[14px] font-extrabold">Review external action</h2><StatusPill status={status}/></div><p className="mt-1 text-[10px] text-[#82908e]">Sample approval request · linked to <Link href="/runs" className="font-bold text-[#4e7767] hover:underline">run_8f2b9</Link></p></div><span className="mono text-[9px] text-[#9aa29f]">APR-0148</span></div>
-      <div className="p-4 md:p-5"><div className="mb-4 flex items-start gap-3 rounded-md border border-[#e7e8e1] bg-[#fafaf6] p-4"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#e7ece8] text-[#557466]"><Database size={17}/></div><div className="flex-1"><div className="text-[9px] font-bold uppercase tracking-[.15em] text-[#8b9691]">Requested action</div><div className="mt-1.5 text-[15px] font-extrabold tracking-[-.03em] text-[#33444a]">Merge 3 supplier records</div><div className="mt-1 text-[10px] text-[#788783]">Write operation · supplier workspace</div></div><span className="rounded-full bg-[#f5e8d3] px-2 py-1 text-[9px] font-bold text-[#926b31]">Elevated risk</span></div>
-        <div className="grid gap-4 md:grid-cols-2"><div><h3 className="mb-2 text-[9px] font-bold uppercase tracking-[.14em] text-[#86918d]">Agent explanation</h3><p className="rounded-md bg-[#f5f5ef] p-3 text-[10px] leading-[1.75] text-[#62716f]">Three supplier entries appear to refer to the same legal entity. The names differ in punctuation and regional suffix. The agent proposes merging records to preserve one canonical supplier profile and avoid duplicate reporting.</p></div><div><h3 className="mb-2 text-[9px] font-bold uppercase tracking-[.14em] text-[#86918d]">Evidence & impact</h3><div className="space-y-2 rounded-md bg-[#f5f5ef] p-3"><div className="flex justify-between gap-2 text-[10px]"><span className="text-[#7b8885]">Affected records</span><span className="mono font-medium">SUP-204 · 271 · 303</span></div><div className="flex justify-between gap-2 text-[10px]"><span className="text-[#7b8885]">External visibility</span><span className="font-bold text-[#8e6535]">Workspace write</span></div><div className="flex justify-between gap-2 text-[10px]"><span className="text-[#7b8885]">Reversibility</span><span className="font-semibold text-[#53665e]">Manual restore required</span></div><div className="border-t border-[#e3e5dc] pt-2 text-[9px] leading-4 text-[#8a9590]">Record names and IDs are fictional sample content for interface preview.</div></div></div></div>
-        <div className="mt-5 border-t border-[#e7e8e1] pt-4"><div className="mb-3 flex items-center gap-2 text-[10px] font-bold text-[#53645f]"><ShieldCheck size={14} className="text-[#5e886e]"/>Decision controls are non-operative preview interactions</div><div className="flex flex-wrap gap-2"><button onClick={()=>setConfirm(true)} disabled={status!=='Pending review'} className="inline-flex items-center gap-2 rounded-md bg-[#397a5d] px-4 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#2b6248] disabled:opacity-45"><CheckCircle2 size={14}/>Approve in preview</button><button onClick={()=>setFeedbackOpen(true)} className="inline-flex items-center gap-2 rounded-md border border-[#cbd4cc] bg-[#fbfbf7] px-4 py-2.5 text-[10px] font-bold text-[#53655f] transition hover:bg-[#edf1eb]"><FileSearch size={14}/>Provide feedback</button></div>{saved&&<div className="mt-3 flex items-center gap-2 text-[10px] text-[#4e765f]"><CheckCircle2 size={13}/>Feedback saved to this local preview only.</div>}</div>
+function RunsPage({ runs, search, onSelect, onNewRun }: { runs: Run[]; search: string; onSelect: (run: Run) => void; onNewRun: () => void }) {
+  const [filter, setFilter] = useState('All runs');
+  const filteredRuns = runs.filter((run) => {
+    const matchesSearch = `${run.title} ${run.id} ${run.owner}`.toLowerCase().includes(search.toLowerCase());
+    const matchesFilter = filter === 'All runs' || run.status === filter;
+    return matchesSearch && matchesFilter;
+  });
+  return (
+    <main className="main-content">
+      <div className="page-heading-row">
+        <PageHeading eyebrow="WORKSPACE" title="Runs" description="Inspect task runs and follow each agent state transition." action={<button className="primary-button" onClick={onNewRun}><Plus size={16} /> New run</button>} />
       </div>
-    </section>
-    <aside className="space-y-4"><div className="panel p-4"><h3 className="text-[11px] font-extrabold">Decision context</h3><div className="mt-3 space-y-3">{[{a:'Requested by',b:'Agent · run_8f2b9'},{a:'Requested at',b:'Today, 9:20 AM'},{a:'Policy applied',b:'External writes require review'},{a:'Estimated runtime',b:'$0.183 · sample only'}].map(row=><div key={row.a} className="flex justify-between gap-3 border-b border-[#ecece5] pb-2.5 last:border-0 last:pb-0"><span className="text-[9px] text-[#89938f]">{row.a}</span><span className="text-right text-[9px] font-semibold text-[#53635f]">{row.b}</span></div>)}</div></div><div className="rounded-lg border border-[#dbe4dc] bg-[#edf2eb] p-4"><div className="flex items-center gap-2 text-[10px] font-extrabold text-[#43614f]"><LockKeyhole size={14}/> Review before effect</div><p className="mt-2 text-[9px] leading-[1.7] text-[#718278]">A real connected agent would remain paused until a reviewer decides. Here, both controls only update visible demo state; they cannot write records.</p></div></aside></div>
-    {feedbackOpen&&<Modal title="Provide feedback" onClose={()=>setFeedbackOpen(false)}><p className="mb-3 text-[10px] leading-5 text-[#798783]">Leave a note for this sample request. It will not be sent to an agent.</p><textarea value={feedback} onChange={e=>setFeedback(e.target.value)} rows={4} placeholder="Ask for clarification, narrow scope, or note a concern…" className="w-full resize-none rounded-md border border-[#d7ddd6] bg-[#fffefa] p-3 text-xs outline-none focus:border-[#74a990]"/><div className="mt-3 flex justify-end gap-2"><button onClick={()=>setFeedbackOpen(false)} className="rounded-md px-3 py-2 text-[10px] font-bold text-[#71807c] hover:bg-[#edf0ea]">Cancel</button><button onClick={()=>{setSaved(true);setFeedbackOpen(false);}} disabled={!feedback.trim()} className="rounded-md bg-[#304b43] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">Save preview feedback</button></div></Modal>}
-    {confirm&&<Modal title="Confirm preview decision" onClose={()=>setConfirm(false)}><div className="mb-4 rounded-md border border-[#e6d5b6] bg-[#faf3e5] p-3 text-[11px] leading-5 text-[#80663b]">This does not approve or perform a real action. It only changes the sample request state in this browser preview.</div><div className="flex justify-end gap-2"><button onClick={()=>setConfirm(false)} className="rounded-md px-3 py-2 text-[10px] font-bold text-[#71807c] hover:bg-[#edf0ea]">Cancel</button><button onClick={()=>{setStatus('Approved · preview');setConfirm(false);}} className="rounded-md bg-[#397a5d] px-3 py-2 text-[10px] font-bold text-white">Mark approved in preview</button></div></Modal>}
-  </div>;
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>These are sample records for the interface preview, not live agent executions.</span><DemoTag /></div>
+      <section className="panel runs-page-panel">
+        <div className="runs-toolbar">
+          <div className="filter-tabs">
+            {['All runs', 'Running', 'Awaiting approval', 'Completed'].map((option) => (
+              <button key={option} className={filter === option ? 'filter-tab active' : 'filter-tab'} onClick={() => setFilter(option)}>{option}</button>
+            ))}
+          </div>
+          <div className="table-tools"><button className="soft-button"><Search size={14} /> Search</button><button className="soft-button"><ChevronDown size={14} /> Last 7 days</button></div>
+        </div>
+        <div className="runs-table-head"><span>RUN</span><span>STATUS</span><span>DURATION</span><span>USAGE</span><span /></div>
+        <div className="run-list">
+          {filteredRuns.length ? filteredRuns.map((run) => <RunRow key={run.id} run={run} onClick={() => onSelect(run)} />) : <div className="empty-state"><Search size={20} /><strong>No matching runs</strong><span>Try a different search or status filter.</span></div>}
+        </div>
+        <div className="panel-bottom-note"><LockKeyhole size={13} /> Sample data only · usage amounts are illustrative</div>
+      </section>
+    </main>
+  );
 }
 
-function UsagePage() {
-  const data=[{id:'use_045',run:'Map renewable storage startups in Nordics',seconds:284,rate:.0003,amount:.085,timestamp:'Today, 10:42 AM'},{id:'use_044',run:'Normalize Q2 supplier records',seconds:612,rate:.0003,amount:.184,timestamp:'Today, 9:18 AM'},{id:'use_043',run:'Extract policy changes from 6 filings',seconds:438,rate:.0003,amount:.131,timestamp:'Yesterday, 4:36 PM'},{id:'use_042',run:'Check regional pricing benchmarks',seconds:191,rate:.0003,amount:.057,timestamp:'Yesterday, 1:05 PM'}];
-  const total=data.reduce((n,x)=>n+x.amount,0),seconds=data.reduce((n,x)=>n+x.seconds,0);
-  return <div className="fade-in space-y-5"><NotConnectedBanner/><div className="grid gap-3 sm:grid-cols-3">{[{label:'Sample total',value:`$${total.toFixed(3)}`,note:'Not billed · no payment connection',icon:Wallet},{label:'Sample runtime',value:formatDuration(seconds),note:'Illustrative only',icon:Clock3},{label:'Rate shown',value:'$0.0003 / sec',note:'Fractional runtime estimate',icon:Gauge}].map(x=><div key={x.label} className="panel flex items-start justify-between p-4"><div><div className="text-[9px] font-bold uppercase tracking-[.13em] text-[#89938f]">{x.label}</div><div className="mono mt-2 text-[20px] font-medium tracking-[-.05em]">{x.value}</div><div className="mt-1 text-[9px] text-[#84908e]">{x.note}</div></div><span className="grid h-8 w-8 place-items-center rounded-md bg-[#e8efea] text-[#56806b]"><x.icon size={15}/></span></div>)}</div>
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_310px]"><section className="panel overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e6df] p-4"><div><h2 className="text-[13px] font-extrabold">Usage ledger</h2><p className="mt-1 text-[10px] text-[#82908e]">Transparent line items · sample data only</p></div><button className="inline-flex items-center gap-2 rounded-md border border-[#d9dfd8] px-3 py-2 text-[9px] font-bold text-[#65736e] transition hover:bg-[#f1f3ed]"><History size={13}/> Current period</button></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left"><thead><tr className="border-b border-[#e6e7e1] bg-[#f7f7f2] text-[9px] uppercase tracking-[.13em] text-[#899390]"><th className="px-4 py-3 font-bold">Run / sample entry</th><th className="px-3 py-3 font-bold">Runtime</th><th className="px-3 py-3 font-bold">Rate / second</th><th className="px-3 py-3 font-bold">Est. amount</th><th className="px-4 py-3 font-bold">Timestamp</th></tr></thead><tbody>{data.map(row=><tr key={row.id} className="border-b border-[#ecece6] last:border-0 hover:bg-[#fafaf6]"><td className="px-4 py-3.5"><div className="max-w-[280px] truncate text-[10px] font-bold text-[#405158]">{row.run}</div><div className="mono mt-1 text-[8px] text-[#98a19d]">{row.id} · sample</div></td><td className="mono px-3 py-3.5 text-[10px] text-[#657579]">{formatDuration(row.seconds)}</td><td className="mono px-3 py-3.5 text-[10px] text-[#657579]">${row.rate.toFixed(4)}</td><td className="mono px-3 py-3.5 text-[10px] font-bold text-[#526b5e]">${row.amount.toFixed(3)}</td><td className="px-4 py-3.5 text-[9px] text-[#7e8b87]">{row.timestamp}</td></tr>)}</tbody></table></div><div className="flex items-center justify-between border-t border-[#e5e6df] px-4 py-3"><span className="text-[9px] text-[#899490]">{data.length} sample entries</span><span className="mono text-[10px] font-bold text-[#526b5e]">TOTAL ${total.toFixed(3)} <span className="ml-1 font-normal text-[#98a19d]">estimated · not charged</span></span></div></section>
-      <aside className="space-y-4"><div className="panel p-4"><div className="flex items-center gap-2"><CreditCard size={15} className="text-[#8e7952]"/><h3 className="text-[11px] font-extrabold">Billing connection</h3></div><div className="mt-3 flex items-center gap-2 rounded-md bg-[#f7f0e4] p-3"><span className="h-2 w-2 rounded-full bg-[#c3984f]"/><div><div className="text-[10px] font-bold text-[#80653a]">Stripe not connected</div><div className="mt-0.5 text-[9px] text-[#927d59]">No payment method or billing account.</div></div></div><Link href="/settings" className="mt-3 inline-flex items-center gap-1 text-[9px] font-bold text-[#557864] hover:underline">Connection settings <ArrowRight size={11}/></Link></div><div className="rounded-lg border border-[#dbe4dc] bg-[#edf2eb] p-4"><div className="flex items-center gap-2 text-[10px] font-extrabold text-[#43614f]"><CheckCircle2 size={14}/> Understand every estimate</div><p className="mt-2 text-[9px] leading-[1.75] text-[#718278]">Each preview line multiplies elapsed seconds by a sample rate. There is no metering service, provider usage, payment intent, or actual charge behind these figures.</p><div className="mono mt-3 rounded bg-[#e3ebe2] px-2.5 py-2 text-[9px] text-[#526b5d]">seconds × rate/sec = estimate</div></div></aside>
-    </div></div>;
+function ApprovalsPage({ status, onApprove, onFeedback }: { status: 'pending' | 'approved' | 'feedback'; onApprove: () => void; onFeedback: () => void }) {
+  return (
+    <main className="main-content">
+      <PageHeading eyebrow="SUPERVISION" title="Approvals" description="Review external actions before an agent is allowed to proceed." />
+      <div className="approval-safety-note"><Shield size={16} /><span><strong>Human review is required.</strong> In a live workflow, approval pauses the graph until a supervisor approves or provides feedback.</span></div>
+      <div className="approval-layout">
+        <section className="panel approval-queue-panel">
+          <div className="panel-heading"><div><h2>Approval queue <DemoTag /></h2><p>Sample request · not a live task</p></div><span className="queue-count">{status === 'pending' ? '1 pending' : '0 pending'}</span></div>
+          {status === 'pending' ? (
+            <button className="approval-queue-item selected">
+              <div className="queue-leading"><ShieldAlert size={16} /></div>
+              <div className="queue-copy"><strong>Publish research summary</strong><span>Competitive landscape brief</span><small>Requested 2 min ago</small></div>
+              <ChevronRight size={16} />
+            </button>
+          ) : (
+            <div className="queue-empty"><CheckCircle2 size={19} /><strong>Preview request reviewed</strong><span>No live workflow was resumed.</span></div>
+          )}
+        </section>
+        <div className="approval-detail-column">
+          <ApprovalCard status={status} onApprove={onApprove} onFeedback={onFeedback} />
+          <section className="panel approval-run-context">
+            <div className="panel-heading"><div><h2>Run context</h2><p>Details available for review</p></div></div>
+            <div className="context-task"><div className="context-task-icon"><Sparkles size={15} /></div><div><span>TASK</span><strong>Competitive landscape brief</strong></div></div>
+            <div className="context-grid"><div><span>REQUESTED BY</span><strong>Relay agent · sample</strong></div><div><span>RISK LEVEL</span><strong className="text-amber"><CircleAlert size={13} /> External action</strong></div></div>
+            <div className="context-log"><span>AGENT NOTE</span><p>“Research synthesis is ready. I’m requesting permission to publish the findings to the shared project markdown log.”</p></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
 }
 
-function SettingsPage() {
-  const [policy,setPolicy]=useState({external:true,review:true,budget:true,personal:false});
-  const toggle=(key:keyof typeof policy)=>setPolicy(v=>({...v,[key]:!v[key]}));
-  const integrations=[{name:'Claude',product:'Model provider',detail:'Required for live agent reasoning and tool orchestration.',icon:Cpu},{name:'Stripe',product:'Billing provider',detail:'Required for payment setup and actual usage charges.',icon:CreditCard},{name:'Research tools',product:'Tool registry',detail:'No external browser or workspace tools are connected.',icon:TerminalSquare}];
-  return <div className="fade-in space-y-5"><NotConnectedBanner/><div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]"><div className="space-y-5"><section className="panel overflow-hidden"><div className="border-b border-[#e5e6df] p-4"><h2 className="text-[13px] font-extrabold">Provider readiness</h2><p className="mt-1 text-[10px] text-[#82908e]">Live connections are intentionally unavailable in this interface preview.</p></div><div className="divide-y divide-[#ecece6]">{integrations.map(item=><div key={item.name} className="flex flex-wrap items-center gap-3 p-4"><span className="grid h-9 w-9 place-items-center rounded-md bg-[#eef0e9] text-[#60766b]"><item.icon size={16}/></span><div className="min-w-[160px] flex-1"><div className="flex items-center gap-2 text-[11px] font-extrabold">{item.name}<span className="rounded bg-[#f6eddd] px-1.5 py-0.5 text-[8px] font-bold text-[#957341]">Not connected</span></div><p className="mt-1 max-w-lg text-[9px] leading-4 text-[#84908d]">{item.detail}</p></div><button disabled className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-md border border-[#dfe2dc] px-3 py-2 text-[9px] font-bold text-[#929a96]" title="Connection setup is not available in this demo">Setup unavailable <ExternalLink size={11}/></button></div>)}</div></section>
-      <section className="panel p-4 md:p-5"><div className="mb-4"><h2 className="text-[13px] font-extrabold">Safety policy</h2><p className="mt-1 text-[10px] text-[#82908e]">Editable local preview switches; no enforcement backend is connected.</p></div><div className="divide-y divide-[#e9eae4]">{[{key:'external' as const,title:'Block external writes by default',desc:'Prevent changes to connected systems unless a request is reviewed.'},{key:'review' as const,title:'Require human approval',desc:'Pause high-impact or irreversible actions at a review gate.'},{key:'budget' as const,title:'Show cost estimate before run',desc:'Surface runtime pricing before a live task can be submitted.'},{key:'personal' as const,title:'Allow personal data processing',desc:'Keep disabled unless policy and provider controls are configured.'}].map(row=><div key={row.key} className="flex items-center gap-4 py-3.5"><div className="flex-1"><div className="text-[10px] font-bold text-[#46575b]">{row.title}</div><p className="mt-1 text-[9px] leading-4 text-[#85918d]">{row.desc}</p></div><button aria-pressed={policy[row.key]} onClick={()=>toggle(row.key)} className={`relative h-[21px] w-[38px] shrink-0 rounded-full transition ${policy[row.key]?'bg-[#438269]':'bg-[#cbd1ca]'}`}><span className={`absolute top-[3px] h-[15px] w-[15px] rounded-full bg-white shadow-sm transition-transform ${policy[row.key]?'translate-x-[20px]':'translate-x-[3px]'}`}/></button></div>)}</div><div className="mt-2 rounded-md border border-[#e3e5dc] bg-[#f7f7f1] p-3 text-[9px] leading-4 text-[#84908d]"><CircleAlert className="mr-1 inline text-[#b38a46]" size={12}/>These preferences only change local UI state. They are not saved or enforced.</div></section></div>
-    <aside className="space-y-4"><div className="rounded-lg border border-[#dbe4dc] bg-[#edf2eb] p-4"><div className="flex items-center gap-2 text-[11px] font-extrabold text-[#43614f]"><ShieldCheck size={15}/> Safe by default</div><p className="mt-2 text-[10px] leading-[1.7] text-[#718278]">This workspace blocks the appearance of live capability until provider readiness can be established. Sample records cannot trigger external actions.</p></div><div className="panel p-4"><h3 className="text-[11px] font-extrabold">Workspace configuration</h3><div className="mt-3 space-y-3">{[{a:'Environment',b:'Preview only'},{a:'Execution mode',b:'Disabled'},{a:'Model',b:'Not configured'},{a:'Billing',b:'Not connected'},{a:'Sample retention',b:'Browser session'}].map(x=><div key={x.a} className="flex justify-between gap-3 border-b border-[#ecece5] pb-2.5 last:border-0 last:pb-0"><span className="text-[9px] text-[#89938f]">{x.a}</span><span className="text-right text-[9px] font-semibold text-[#53635f]">{x.b}</span></div>)}</div></div><div className="panel p-4"><div className="flex items-center gap-2"><Layers3 size={14} className="text-[#698578]"/><h3 className="text-[10px] font-extrabold">About this interface</h3></div><p className="mt-2 text-[9px] leading-[1.7] text-[#7d8b87]">Relay is a supervised agent operations console concept. This first interface pass has no backend integration or persistent records.</p></div></aside></div></div>;
+function UsagePage({ onSettings, onExport }: { onSettings: () => void; onExport: () => void }) {
+  const entries = [
+    ['Competitive landscape brief', '02:41', '$0.13', 'Awaiting approval'],
+    ['Summarize Q3 customer interviews', '01:18', '$0.06', 'Running'],
+    ['Extract product themes from feedback', '00:54', '$0.04', 'Completed'],
+    ['Prepare weekly research digest', '03:07', '$0.16', 'Correcting'],
+  ];
+  return (
+    <main className="main-content">
+      <PageHeading eyebrow="BILLING" title="Usage & billing" description="Track estimated execution time and understand how usage is calculated." action={<button className="soft-button"><ChevronDown size={14} /> This month</button>} />
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>All amounts are illustrative sample values. No payment method is connected and no charges have been made.</span><DemoTag /></div>
+      <div className="usage-summary-grid">
+        <div className="metric-card usage-total"><div className="metric-top"><div className="metric-icon metric-blue"><Coins size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Estimated usage</div><div className="metric-value">$8.42</div><div className="metric-footnote">Sample amount · not a real balance</div></div>
+        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-violet"><Timer size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Agent runtime</div><div className="metric-value">2h 14m</div><div className="metric-footnote">Illustrative sample duration</div></div>
+        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-green"><Activity size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Billable runs</div><div className="metric-value">84</div><div className="metric-footnote">Illustrative sample count</div></div>
+      </div>
+      <div className="usage-content-grid">
+        <section className="panel usage-chart-panel">
+          <div className="panel-heading"><div><h2>Daily usage <DemoTag /></h2><p>Illustrative runtime charges by day</p></div><span className="chart-total">$8.42</span></div>
+          <div className="chart-area">
+            <div className="chart-y-labels"><span>$2.00</span><span>$1.50</span><span>$1.00</span><span>$0.50</span><span>$0.00</span></div>
+            <div className="chart-plot">
+              <div className="chart-gridline" /><div className="chart-gridline" /><div className="chart-gridline" /><div className="chart-gridline" />
+              <div className="bars">
+                {[28, 42, 33, 56, 39, 67, 45, 52, 35, 73, 48, 60, 43, 82, 57, 68, 47, 74, 61, 90, 55, 77, 64, 86, 69, 48, 74, 92].map((height, index) => (
+                  <div className={`chart-bar ${index === 19 ? 'chart-bar-highlight' : ''}`} style={{ height: `${height}%` }} key={index} title={`Sample day ${index + 1}`} />
+                ))}
+              </div>
+              <div className="chart-x-labels"><span>Oct 1</span><span>Oct 7</span><span>Oct 14</span><span>Oct 21</span><span>Oct 28</span></div>
+            </div>
+          </div>
+          <div className="chart-legend"><span><i /> Agent runtime · example only</span><span>Illustrative rate, not a live price</span></div>
+        </section>
+        <section className="panel billing-setup-panel">
+          <div className="billing-setup-icon"><Coins size={17} /></div>
+          <div className="billing-setup-label">BILLING SETUP</div>
+          <h2>Connect Stripe to enable billing</h2>
+          <p>Usage-based charges require a connected Stripe account. No payments are active in this preview.</p>
+          <div className="billing-status-row"><span className="status-dot status-dot-off" />Stripe not connected</div>
+          <button className="soft-button full-width" onClick={onSettings}>Review billing setup <ArrowRight size={14} /></button>
+        </section>
+      </div>
+      <section className="panel usage-table-panel">
+        <div className="panel-heading"><div><h2>Recent usage <DemoTag /></h2><p>Sample run-level breakdown</p></div><button className="text-action" onClick={onExport}>Export <ArrowDownRight size={14} /></button></div>
+        <div className="usage-table-head"><span>RUN</span><span>RUNTIME</span><span>ESTIMATED USAGE</span><span>STATUS</span></div>
+        {entries.map(([name, runtime, amount, state]) => <div className="usage-row" key={name}><div className="usage-run-name"><div className="run-symbol run-symbol-lavender"><Sparkles size={14} /></div><strong>{name}</strong></div><span>{runtime}</span><strong>{amount}</strong><span className={`usage-state usage-state-${state.toLowerCase().replace(' ', '-')}`}>{state}</span></div>)}
+      </section>
+    </main>
+  );
 }
 
-function RoutedErrorBoundary({children}:{children:ReactNode}) {
-  const [location]=useLocation();
-  return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
+function SettingsPage({ onShowNotice }: { onShowNotice: (message: string) => void }) {
+  return (
+    <main className="main-content">
+      <PageHeading eyebrow="WORKSPACE" title="Settings" description="Configure model access, tools, safety rules and billing connections." />
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>Live execution and payments are unavailable until connections are configured.</span><DemoTag /></div>
+      <div className="settings-layout">
+        <section className="settings-main">
+          <section className="panel settings-panel">
+            <div className="settings-section-heading"><div className="settings-section-icon purple"><Sparkles size={17} /></div><div><h2>AI model</h2><p>Model access for planning, tool selection and evaluation.</p></div><span className="connection-pill disconnected"><i />Not connected</span></div>
+            <div className="integration-row">
+              <div className="provider-logo anthropic-logo">A</div>
+              <div className="integration-copy"><strong>Anthropic Claude</strong><span>Bring your own Anthropic API key to enable live runs.</span></div>
+              <button className="soft-button" onClick={() => onShowNotice('Claude is not connected. Add ANTHROPIC_API_KEY securely in Replit Secrets to enable live agent runs.')}>Setup instructions <ArrowRight size={14} /></button>
+            </div>
+            <div className="settings-divider" />
+            <div className="model-preference-row"><div><strong>Preferred model</strong><span>Selection applies after a model connection is active.</span></div><button className="select-like" disabled>Claude Sonnet <ChevronDown size={14} /></button></div>
+          </section>
+          <section className="panel settings-panel">
+            <div className="settings-section-heading"><div className="settings-section-icon blue"><Layers3 size={17} /></div><div><h2>Agent tools</h2><p>Tools are restricted to a controlled workspace.</p></div><span className="setup-count">0 of 3 ready</span></div>
+            <div className="tool-list">
+              <div className="tool-row"><div className="tool-icon tool-globe"><Globe2 size={16} /></div><div className="tool-copy"><strong>Web research</strong><span>Fetch and extract public web pages with domain and timeout limits.</span></div><span className="tool-state">Unavailable</span></div>
+              <div className="tool-row"><div className="tool-icon tool-terminal"><Command size={16} /></div><div className="tool-copy"><strong>Python analysis</strong><span>Restricted, resource-limited data analysis with network access disabled.</span></div><span className="tool-state">Unavailable</span></div>
+              <div className="tool-row"><div className="tool-icon tool-file"><FileText size={16} /></div><div className="tool-copy"><strong>Markdown logs</strong><span>Read and write only within the agent's workspace directory.</span></div><span className="tool-state">Unavailable</span></div>
+            </div>
+          </section>
+          <section className="panel settings-panel">
+            <div className="settings-section-heading"><div className="settings-section-icon green"><Shield size={17} /></div><div><h2>Safety & approvals</h2><p>High-risk and external actions require a human decision.</p></div><span className="connection-pill enabled"><Check size={12} />Policy preview</span></div>
+            <div className="policy-list">
+              <div className="policy-row"><div><strong>Require approval for external actions</strong><span>Agent waits until an authorized reviewer approves or provides feedback.</span></div><span className="toggle-preview on"><i /></span></div>
+              <div className="policy-row"><div><strong>Block network access in Python tool</strong><span>Data analysis runs without outgoing network requests.</span></div><span className="toggle-preview on"><i /></span></div>
+              <div className="policy-row"><div><strong>Restrict markdown paths</strong><span>Only allow reads and writes within the task workspace.</span></div><span className="toggle-preview on"><i /></span></div>
+            </div>
+          </section>
+        </section>
+        <aside className="settings-aside">
+          <section className="panel stripe-settings-card">
+            <div className="stripe-top"><div className="stripe-symbol">S</div><span className="connection-pill disconnected"><i />Not connected</span></div>
+            <div className="billing-setup-label">BILLING PROVIDER</div>
+            <h2>Stripe</h2>
+            <p>Track metered runtime usage and charge through a connected Stripe account.</p>
+            <div className="stripe-features"><span><Check size={13} />Usage ledger</span><span><Check size={13} />Fractional runtime metering</span><span><Check size={13} />Payment history</span></div>
+            <button className="soft-button full-width" onClick={() => onShowNotice('Stripe is not connected. No billing or charges are active.')}>Connection unavailable <LockKeyhole size={13} /></button>
+          </section>
+          <section className="panel guardrails-card">
+            <div className="guardrails-heading"><ShieldAlert size={16} /><strong>Execution guardrails</strong></div>
+            <p>Suggested controls for a live deployment.</p>
+            <div className="guardrail-stat"><span>Max run time</span><strong>10 minutes</strong></div>
+            <div className="guardrail-stat"><span>Python network access</span><strong>Disabled</strong></div>
+            <div className="guardrail-stat"><span>External actions</span><strong>Approval required</strong></div>
+            <div className="guardrail-warning"><LockKeyhole size={12} /> Preview policy only — enforcement requires the backend service</div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function RunDetailDrawer({ run, onClose }: { run: Run; onClose: () => void }) {
+  return (
+    <div className="drawer-backdrop" onClick={onClose} role="presentation">
+      <aside className="run-drawer" onClick={(event) => event.stopPropagation()} aria-label="Run details">
+        <div className="drawer-header"><div><span className="eyebrow">SAMPLE RUN · {run.id}</span><button className="drawer-close" onClick={onClose} aria-label="Close run details"><X size={18} /></button></div><h2>{run.title}</h2><StatusBadge status={run.status} /></div>
+        <div className="drawer-metrics"><div><span>Duration</span><strong>{run.elapsed}</strong></div><div><span>Est. usage</span><strong>{run.cost}</strong></div></div>
+        <div className="drawer-section-title">Workflow timeline <DemoTag /></div>
+        <div className="timeline">
+          {run.steps.map((step, index) => <div className={`timeline-item ${index < 2 ? 'timeline-done' : ''} ${index === 2 ? 'timeline-current' : ''}`} key={step}><div className="timeline-node">{index < 2 ? <Check size={11} /> : <span />}</div><div><strong>{step}</strong><span>{index === 3 ? 'Waiting for supervisor review' : index < 2 ? 'Complete · sample event' : 'Sample state'}</span></div></div>)}
+        </div>
+        <div className="drawer-disclaimer"><CircleAlert size={15} />No live task is running. This timeline is sample data.</div>
+        <button className="soft-button full-width" onClick={onClose}>Close details</button>
+      </aside>
+    </div>
+  );
+}
+
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <section className="modal-card" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <div className="modal-heading"><div><span className="modal-kicker">PREVIEW MODE</span><h2>{title}</h2></div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X size={18} /></button></div>
+        {children}
+      </section>
+    </div>
+  );
 }
 
 function App() {
-  const [runs,setRuns]=useState(initialRuns);
-  const shared={runs,setRuns};
-  const wrapper=(title:string,hint:string,child:React.ReactNode)=><AppFrame pageTitle={title} pageHint={hint}>{child}</AppFrame>;
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/,'')}><RoutedErrorBoundary><Switch>
-    <Route path="/">{wrapper('Overview','Operations snapshot',<Overview {...shared}/>)}</Route>
-    <Route path="/runs">{wrapper('Runs','Lifecycle inspection',<RunsPage {...shared}/>)}</Route>
-    <Route path="/approvals">{wrapper('Approvals','Human review queue',<ApprovalsPage/>)}</Route>
-    <Route path="/usage">{wrapper('Usage & billing','Cost transparency',<UsagePage/>)}</Route>
-    <Route path="/settings">{wrapper('Settings','Connections & policy',<SettingsPage/>)}</Route>
-    <Route>{<NotFound/>}</Route>
-  </Switch></RoutedErrorBoundary></WouterRouter><Toaster/></TooltipProvider></QueryClientProvider>;
+  const [activeView, setActiveView] = useState<View>('Overview');
+  const [runs] = useState(initialRuns);
+  const [search, setSearch] = useState('');
+  const [selectedRun, setSelectedRun] = useState<Run | null>(null);
+  const [showComposer, setShowComposer] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [approvalState, setApprovalState] = useState<'pending' | 'approved' | 'feedback'>('pending');
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [notice, setNotice] = useState('');
+  const [showIntegrationNotice, setShowIntegrationNotice] = useState(true);
+
+  const filteredRuns = useMemo(() => runs.filter((run) =>
+    `${run.title} ${run.id} ${run.owner}`.toLowerCase().includes(search.toLowerCase()),
+  ), [runs, search]);
+
+  const handleFeedback = () => setShowFeedback(true);
+  const saveFeedback = () => {
+    setShowFeedback(false);
+    setApprovalState('feedback');
+    setFeedback('');
+    setNotice('Preview feedback recorded. No task was resumed.');
+  };
+  const approvePreview = () => {
+    setApprovalState('approved');
+    setNotice('Preview approval recorded. No external action was performed.');
+  };
+  const handleNav = (view: View) => {
+    setActiveView(view);
+  };
+
+  return (
+    <div className="app-shell">
+      <Sidebar activeView={activeView} onNavigate={handleNav} />
+      <div className="app-main">
+        <Header activeView={activeView} onNewRun={() => setShowComposer(true)} onSearch={setSearch} onNotify={() => setNotice('No new live notifications. Sample activity is shown below.')} />
+        {activeView === 'Overview' && <Overview runs={filteredRuns} approvalState={approvalState} showIntegrationNotice={showIntegrationNotice} onSettings={() => handleNav('Settings')} onDismissNotice={() => setShowIntegrationNotice(false)} onNewRun={() => setShowComposer(true)} onApprove={approvePreview} onFeedback={handleFeedback} onSelectRun={setSelectedRun} onViewAll={() => handleNav('Runs')} />}
+        {activeView === 'Runs' && <RunsPage runs={runs} search={search} onSelect={setSelectedRun} onNewRun={() => setShowComposer(true)} />}
+        {activeView === 'Approvals' && <ApprovalsPage status={approvalState} onApprove={approvePreview} onFeedback={handleFeedback} />}
+        {activeView === 'Usage' && <UsagePage onSettings={() => handleNav('Settings')} onExport={() => setNotice('This usage table contains sample data only; there is no live ledger to export.')} />}
+        {activeView === 'Settings' && <SettingsPage onShowNotice={setNotice} />}
+        <footer className="app-footer"><div><span className="footer-status"><i />Preview environment</span><span className="footer-divider">/</span><span>Sample records · nothing is executing or billing</span></div><a href="#safety" onClick={(event) => { event.preventDefault(); handleNav('Settings'); }}>Safety & setup <ArrowRight size={12} /></a></footer>
+      </div>
+      {selectedRun && <RunDetailDrawer run={selectedRun} onClose={() => setSelectedRun(null)} />}
+      {showComposer && <Modal title="Create a new task" onClose={() => setShowComposer(false)}>
+        <p className="modal-description">Describe a bounded task for your agent. Live runs are disabled until Claude and the agent service are connected.</p>
+        <label className="field-label" htmlFor="task-prompt">Task instructions</label>
+        <textarea id="task-prompt" className="task-textarea" rows={4} placeholder="Example: Compare the public pricing pages for these three tools..." value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <div className="composer-safety"><Shield size={14} /><span>External actions will pause for your approval. Python analysis is isolated and has no network access.</span></div>
+        <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Cannot start a live run</strong>Connect Anthropic Claude and the agent backend in Settings first. This draft will not be sent or stored.</span></div>
+        <div className="modal-actions"><button className="soft-button" onClick={() => setShowComposer(false)}>Cancel</button><button className="primary-button disabled-button" onClick={() => setNotice('Live runs are unavailable: Claude and the agent backend are not connected. Your draft was not sent.')} disabled={!draft.trim()}><Play size={14} /> Start live run</button></div>
+      </Modal>}
+      {showFeedback && <Modal title="Provide supervisor feedback" onClose={() => setShowFeedback(false)}>
+        <p className="modal-description">In a live run, this note would return to the paused agent for correction. Here, it only updates the sample approval state.</p>
+        <label className="field-label" htmlFor="approval-feedback">Feedback for the agent</label>
+        <textarea id="approval-feedback" className="task-textarea" rows={4} placeholder="Describe what should change before this action can proceed..." value={feedback} onChange={(event) => setFeedback(event.target.value)} />
+        <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Preview only</strong>Feedback will not be sent to an agent or used to perform an external action.</span></div>
+        <div className="modal-actions"><button className="soft-button" onClick={() => setShowFeedback(false)}>Cancel</button><button className="primary-button" onClick={saveFeedback} disabled={!feedback.trim()}><MessageSquareText size={14} /> Save preview feedback</button></div>
+      </Modal>}
+      {notice && <div className="toast-notice" role="status"><CircleAlert size={16} /><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss notification"><X size={15} /></button></div>}
+    </div>
+  );
 }
 
 export default App;
