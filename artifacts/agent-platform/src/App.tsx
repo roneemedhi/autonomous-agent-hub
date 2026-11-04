@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Activity,
   ArrowDownRight,
@@ -34,6 +34,7 @@ import {
 
 type View = 'Overview' | 'Runs' | 'Approvals' | 'Usage' | 'Settings';
 type RunStatus = 'Running' | 'Awaiting approval' | 'Completed' | 'Correcting';
+type ApprovalState = 'pending' | 'approved' | 'feedback' | 'none';
 
 type Run = {
   id: string;
@@ -46,6 +47,14 @@ type Run = {
   time: string;
   color: string;
   steps: string[];
+  runKind?: 'sample' | 'simulation';
+  approval?: ApprovalState;
+  prompt?: string;
+  output?: string;
+  feedback?: string;
+  stage?: number;
+  runtimeSeconds?: number;
+  ratePerSecond?: number;
 };
 
 const initialRuns: Run[] = [
@@ -60,6 +69,12 @@ const initialRuns: Run[] = [
     time: '2 min ago',
     color: 'lavender',
     steps: ['Planning', 'Web research', 'Reviewing sources', 'Approval required'],
+    approval: 'pending',
+    runKind: 'sample',
+    prompt: 'Prepare a competitive landscape brief and publish the summary to the shared project log.',
+    output: 'Sample research synthesis is ready for supervisor review. No external action has been performed.',
+    runtimeSeconds: 161,
+    ratePerSecond: 0.0008,
   },
   {
     id: 'run_8F24',
@@ -72,6 +87,10 @@ const initialRuns: Run[] = [
     time: '8 min ago',
     color: 'mint',
     steps: ['Planning', 'Reading notes', 'Evaluating output', 'Reporting'],
+    runKind: 'sample',
+    runtimeSeconds: 78,
+    ratePerSecond: 0.0008,
+    output: 'Three recurring themes: faster onboarding, clearer billing explanations, and better in-product guidance. These are illustrative findings from sample interview notes.',
   },
   {
     id: 'run_8F1D',
@@ -84,6 +103,10 @@ const initialRuns: Run[] = [
     time: '21 min ago',
     color: 'peach',
     steps: ['Planning', 'Reading notes', 'Evaluating output', 'Reporting'],
+    runKind: 'sample',
+    runtimeSeconds: 54,
+    ratePerSecond: 0.0008,
+    output: 'Sample feedback clusters around setup friction, collaboration, and reporting. This result is fabricated for the demo.',
   },
   {
     id: 'run_8F0A',
@@ -96,14 +119,69 @@ const initialRuns: Run[] = [
     time: '36 min ago',
     color: 'blue',
     steps: ['Planning', 'Web research', 'Correcting summary', 'Reporting'],
+    runKind: 'sample',
+    runtimeSeconds: 187,
+    ratePerSecond: 0.0008,
+    output: 'Example digest: users want consistent research summaries, source links, and a clear next action. No live sources were fetched.',
   },
 ];
 
-const activityItems = [
-  { icon: CheckCircle2, tone: 'success', title: 'Run completed', detail: 'Extract product themes from feedback', time: '21 min ago' },
-  { icon: ShieldAlert, tone: 'warning', title: 'Approval requested', detail: 'External action · Competitive landscape brief', time: '2 min ago' },
-  { icon: Activity, tone: 'info', title: 'Run started', detail: 'Summarize Q3 customer interviews', time: '8 min ago' },
+const demoTemplates = [
+  { label: 'Summarize feedback', prompt: 'Analyze sample customer feedback and summarize the top product themes with recommended next steps.' },
+  { label: 'Analyze CSV', prompt: 'Run a sample Python analysis on fictional weekly signups and report the trend and average growth.' },
+  { label: 'Research brief', prompt: 'Compare fictional productivity tools and prepare a competitive landscape brief.' },
+  { label: 'Publish summary', prompt: 'Summarize the demo research and publish the result to the shared project markdown log.' },
 ];
+
+const DEMO_RATE_PER_SECOND = 0.0008;
+const DEMO_CREDIT_USD_VALUE = 0.01;
+const DEMO_STARTING_CREDITS = 1000;
+const workflowSteps = ['Planning', 'Executing tools', 'Evaluating output', 'Correcting', 'Reporting'];
+
+function money(value: number, decimals = 4) {
+  return `$${value.toFixed(decimals)}`;
+}
+
+function formatDuration(seconds: number) {
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function getRunAmount(run: Run) {
+  return (run.runtimeSeconds ?? 0) * (run.ratePerSecond ?? DEMO_RATE_PER_SECOND);
+}
+
+function getRunCredits(run: Run) {
+  return getRunAmount(run) / DEMO_CREDIT_USD_VALUE;
+}
+
+function taskNeedsApproval(prompt: string) {
+  return /\b(publish|send|post|write|delete|share|email|external|upload)\b/i.test(prompt);
+}
+
+function makeDemoOutput(prompt: string, feedback?: string) {
+  const text = prompt.toLowerCase();
+  let output = '';
+  if (text.includes('csv') || text.includes('python') || text.includes('signups')) {
+    output = 'Demo analysis result: 4 fictional weekly signup values (120, 138, 151, 176). Average: 146.25 signups/week. Net change: +46.7% from week 1 to week 4. The sample data is generated locally for this preview.';
+  } else if (text.includes('compet') || text.includes('research') || text.includes('compare')) {
+    output = 'Demo research brief: Tool North emphasizes collaboration; Tool Orbit emphasizes automation; Tool Field emphasizes reporting. Across this fictional comparison, onboarding and transparent pricing are the clearest differentiators. No websites were visited and these are not factual product claims.';
+  } else {
+    output = 'Demo synthesis: 1) Reduce first-run setup steps. 2) Make usage and billing explanations easier to find. 3) Add a clear handoff from analysis to the next action. These findings are generated example content, not based on real customer data.';
+  }
+  if (feedback?.trim()) output += ` Supervisor feedback applied: “${feedback.trim()}”`;
+  return output;
+}
+
+function readSavedRuns(): Run[] {
+  try {
+    const saved = localStorage.getItem('relay-demo-runs-v1');
+    if (!saved) return initialRuns;
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? [...parsed as Run[], ...initialRuns.filter((sample) => !(parsed as Run[]).some((run) => run.id === sample.id))] : initialRuns;
+  } catch {
+    return initialRuns;
+  }
+}
 
 const navItems: { name: View; icon: typeof Activity; count?: string }[] = [
   { name: 'Overview', icon: Layers3 },
@@ -162,7 +240,7 @@ function Header({
   );
 }
 
-function Sidebar({ activeView, onNavigate }: { activeView: View; onNavigate: (view: View) => void }) {
+function Sidebar({ activeView, onNavigate, pendingCount }: { activeView: View; onNavigate: (view: View) => void; pendingCount: number }) {
   return (
     <aside className="sidebar">
       <div className="brand-row">
@@ -180,7 +258,7 @@ function Sidebar({ activeView, onNavigate }: { activeView: View; onNavigate: (vi
           >
             <Icon size={17} strokeWidth={1.8} />
             <span>{name}</span>
-            {count && <span className="nav-count">{count}</span>}
+            {count && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}
           </button>
         ))}
       </nav>
@@ -230,8 +308,8 @@ function IntegrationNotice({ onSettings, onDismiss }: { onSettings: () => void; 
     <div className="integration-notice">
       <div className="notice-symbol"><CircleAlert size={18} /></div>
       <div className="notice-content">
-        <strong>Live runs are not connected</strong>
-        <span>Claude and Stripe are required before tasks can execute or incur charges. Nothing runs in this preview.</span>
+        <strong>Live services are not connected</strong>
+        <span>Local demo tasks are available. Claude execution and Stripe billing remain disabled in this preview.</span>
       </div>
       <button className="notice-action" onClick={onSettings}>Review setup <ArrowRight size={14} /></button>
       <button className="notice-close" aria-label="Dismiss notice" onClick={onDismiss}><X size={15} /></button>
@@ -268,19 +346,24 @@ function MetricCard({
   );
 }
 
-function PipelinePanel() {
-  const steps = [
-    { title: 'Planning', state: 'done', icon: Sparkles },
-    { title: 'Tool execution', state: 'done', icon: Globe2 },
-    { title: 'Evaluation', state: 'active', icon: Fingerprint },
-    { title: 'Correction', state: 'next', icon: Settings2 },
-    { title: 'Reporting', state: 'next', icon: FileText },
+function PipelinePanel({ run }: { run?: Run }) {
+  const activeStage = run?.stage ?? (run?.status === 'Awaiting approval' ? 3 : run?.status === 'Completed' ? 4 : 2);
+  const stages = [
+    { title: 'Planning', icon: Sparkles },
+    { title: 'Tool execution', icon: Globe2 },
+    { title: 'Evaluation', icon: Fingerprint },
+    { title: 'Correction', icon: Settings2 },
+    { title: 'Reporting', icon: FileText },
   ];
+  const steps = stages.map((step, index) => ({
+    ...step,
+    state: index < activeStage ? 'done' : index === activeStage ? 'active' : 'next',
+  }));
   return (
     <section className="panel pipeline-panel">
       <div className="panel-heading">
         <div><h2>Agent workflow</h2><p>Resilient, multi-step execution lifecycle</p></div>
-        <span className="live-state"><i /> Sample run</span>
+        <span className="live-state"><i /> {run ? 'Demo run' : 'Sample workflow'}</span>
       </div>
       <div className="pipeline-track">
         {steps.map(({ title, state, icon: Icon }, index) => (
@@ -291,12 +374,12 @@ function PipelinePanel() {
             </div>
             <div className="pipeline-connector after">{index < steps.length - 1 && <span />}</div>
             <span className="pipeline-title">{title}</span>
-            <small>{state === 'done' ? 'Complete' : state === 'active' ? 'In progress' : 'Up next'}</small>
+            <small>{state === 'done' ? 'Complete' : state === 'active' ? run?.status === 'Awaiting approval' && index === 3 ? 'Approval gate' : 'In progress' : 'Up next'}</small>
           </div>
         ))}
       </div>
       <div className="pipeline-footer">
-        <span><span className="pulse-dot" /> Demo lifecycle · no agent is executing</span>
+        <span><span className="pulse-dot" /> {run ? `${run.id} · ${run.status}` : 'Demo lifecycle · simulated locally'}</span>
         <span>Human review interrupts before external actions</span>
       </div>
     </section>
@@ -337,54 +420,66 @@ function RecentRuns({
       <div className="run-list">
         {runs.slice(0, 4).map((run) => <RunRow key={run.id} run={run} onClick={() => onSelect(run)} />)}
       </div>
-      <div className="panel-bottom-note"><LockKeyhole size={13} /> Demo records only · not persisted or connected to a live agent</div>
+      <div className="panel-bottom-note"><LockKeyhole size={13} /> Demo runs are saved in this browser only · no live agent connection</div>
     </section>
   );
 }
 
 function ApprovalCard({
   status,
+  run,
   onApprove,
   onFeedback,
 }: {
-  status: 'pending' | 'approved' | 'feedback';
-  onApprove: () => void;
-  onFeedback: () => void;
+  status: ApprovalState;
+  run?: Run;
+  onApprove: (runId?: string) => void;
+  onFeedback: (runId?: string) => void;
 }) {
+  const title = run?.title ?? 'Publish research summary';
+  const action = run?.prompt?.match(/\b(publish|send|post|write|delete|share|email|upload)\b/i)?.[0] ?? 'publish';
   return (
     <section className={`approval-card ${status !== 'pending' ? 'approval-card-resolved' : ''}`}>
       <div className="approval-card-top">
         <div className="approval-icon"><ShieldAlert size={17} /></div>
         <span className="approval-label">{status === 'pending' ? 'NEEDS YOUR REVIEW' : 'PREVIEW ACTION RECORDED'}</span>
-        <span className="approval-time">2 min ago</span>
+        <span className="approval-time">{run?.time ?? '2 min ago'}</span>
       </div>
-      <h3>Publish research summary</h3>
-      <p className="approval-description">The agent wants to write a summary to the shared project log. This is an external action and requires supervisor approval.</p>
+      <h3>{title}</h3>
+      <p className="approval-description">The demo agent is paused before it would {action} content. Review the proposed output, then approve or provide feedback.</p>
       <div className="approval-action-detail">
         <div className="action-detail-icon"><FileText size={16} /></div>
-        <div><span>PROPOSED ACTION</span><strong>Write to project markdown log</strong></div>
+        <div><span>PROPOSED ACTION</span><strong>{run?.prompt ?? 'Write to project markdown log'}</strong></div>
         <span className="risk-pill"><span />External</span>
       </div>
       {status === 'pending' ? (
         <>
-          <div className="approval-progress"><span>Paused at approval gate</span><b>3 of 5 steps</b></div>
+          <div className="approval-progress"><span>Paused at approval gate</span><b>4 of 5 steps</b></div>
+          {run?.output && <div className="approval-proposed-output"><strong>Proposed result</strong><p>{run.output}</p><small>Generated sample only · no external action will occur</small></div>}
+          {run?.feedback && <div className="approval-feedback-note"><strong>Feedback applied</strong><span>{run.feedback}</span></div>}
           <div className="approval-buttons">
-            <button className="approve-button" onClick={onApprove}><Check size={15} /> Approve in preview</button>
-            <button className="feedback-button" onClick={onFeedback}><MessageSquareText size={15} /> Provide feedback</button>
+            <button className="approve-button" onClick={() => onApprove()}><Check size={15} /> Approve demo</button>
+            <button className="feedback-button" onClick={() => onFeedback()}><MessageSquareText size={15} /> Provide feedback</button>
           </div>
           <div className="approval-disclaimer"><LockKeyhole size={12} /> Preview only — no external action will be performed</div>
         </>
       ) : (
         <div className="approval-resolved-message">
           <CheckCircle2 size={16} />
-          {status === 'approved' ? 'Preview approval recorded. The agent did not resume.' : 'Preview feedback recorded. The agent did not resume.'}
+          {status === 'approved' ? 'Demo approval recorded. The simulated run will continue; no external action occurs.' : status === 'feedback' ? 'Demo feedback recorded. The simulated agent will revise the draft and request review again.' : 'No approval is pending.'}
         </div>
       )}
     </section>
   );
 }
 
-function ActivityPanel() {
+function ActivityPanel({ runs }: { runs: Run[] }) {
+  const currentActivity = runs.slice(0, 3).map((run) => {
+    if (run.status === 'Awaiting approval') return { icon: ShieldAlert, tone: 'warning', title: 'Approval requested', detail: run.title, time: run.time };
+    if (run.status === 'Completed') return { icon: CheckCircle2, tone: 'success', title: 'Run completed', detail: run.title, time: run.time };
+    if (run.status === 'Correcting') return { icon: Settings2, tone: 'info', title: 'Correction in progress', detail: run.title, time: run.time };
+    return { icon: Activity, tone: 'info', title: run.runKind === 'simulation' ? 'Demo run started' : 'Run in progress', detail: run.title, time: run.time };
+  });
   return (
     <section className="panel activity-panel">
       <div className="panel-heading">
@@ -392,21 +487,22 @@ function ActivityPanel() {
         <button className="icon-button plain-button" aria-label="More activity options"><MoreHorizontal size={18} /></button>
       </div>
       <div className="activity-list">
-        {activityItems.map(({ icon: Icon, tone, title, detail, time }) => (
+        {currentActivity.map(({ icon: Icon, tone, title, detail, time }, index) => (
           <div className="activity-item" key={title}>
             <div className={`activity-icon activity-${tone}`}><Icon size={15} /></div>
-            <div className="activity-copy"><strong>{title}</strong><span>{detail}</span><small>{time}</small></div>
+            <div className="activity-copy"><strong>{title}</strong><span>{detail}</span><small>{index === 0 ? 'Most recent · ' : ''}{time}</small></div>
           </div>
         ))}
       </div>
-      <button className="activity-link">View activity log <ArrowRight size={13} /></button>
+      <div className="activity-link">Latest run state changes <ArrowRight size={13} /></div>
     </section>
   );
 }
 
 function Overview({
   runs,
-  approvalState,
+  approvalRun,
+  activeRun,
   showIntegrationNotice,
   onSettings,
   onDismissNotice,
@@ -417,7 +513,8 @@ function Overview({
   onViewAll,
 }: {
   runs: Run[];
-  approvalState: 'pending' | 'approved' | 'feedback';
+  approvalRun?: Run;
+  activeRun?: Run;
   showIntegrationNotice: boolean;
   onSettings: () => void;
   onDismissNotice: () => void;
@@ -437,18 +534,18 @@ function Overview({
         action={<button className="primary-button page-new-run" onClick={onNewRun}><Plus size={16} /> Create a task</button>}
       />
       <div className="metric-grid">
-        <MetricCard icon={Activity} label="Active runs" value="2" trend="+1" color="metric-violet" footnote="vs. previous 7 days" />
-        <MetricCard icon={ShieldAlert} label="Needs approval" value="1" color="metric-amber" footnote="Waiting on your review" />
-        <MetricCard icon={CheckCircle2} label="Completed today" value="12" trend="+18%" color="metric-green" footnote="vs. previous 7 days" />
-        <MetricCard icon={Coins} label="Usage today" value="$0.39" color="metric-blue" footnote="Illustrative sample amount" />
+        <MetricCard icon={Activity} label="Active runs" value={String(runs.filter((run) => run.status === 'Running' || run.status === 'Correcting').length)} color="metric-violet" footnote="Demo runs in progress" />
+        <MetricCard icon={ShieldAlert} label="Needs approval" value={String(runs.filter((run) => run.approval === 'pending').length)} color="metric-amber" footnote="Waiting on your review" />
+        <MetricCard icon={CheckCircle2} label="Completed today" value={String(12 + runs.filter((run) => run.runKind === 'simulation' && run.status === 'Completed').length)} color="metric-green" footnote="Includes simulated demo runs" />
+        <MetricCard icon={Coins} label="Usage today" value={money(0.39 + runs.filter((run) => run.runKind === 'simulation').reduce((sum, run) => sum + getRunAmount(run), 0), 4)} color="metric-blue" footnote="Sample + simulated usage" />
       </div>
-      <div className="demo-data-banner"><CircleAlert size={14} /><span>All metrics and activity shown are sample data. No agent runs or charges are active.</span><DemoTag /></div>
-      <PipelinePanel />
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>Demo mode: sample records plus locally simulated runs. No API calls, external actions, or payments.</span><DemoTag /></div>
+      <PipelinePanel run={activeRun} />
       <div className="dashboard-lower">
         <RecentRuns runs={runs} onSelect={onSelectRun} onViewAll={onViewAll} />
         <div className="dashboard-right">
-          <ApprovalCard status={approvalState} onApprove={onApprove} onFeedback={onFeedback} />
-          <ActivityPanel />
+          <ApprovalCard status={approvalRun?.approval ?? 'none'} run={approvalRun} onApprove={onApprove} onFeedback={onFeedback} />
+          <ActivityPanel runs={runs} />
         </div>
       </div>
     </main>
@@ -467,7 +564,7 @@ function RunsPage({ runs, search, onSelect, onNewRun }: { runs: Run[]; search: s
       <div className="page-heading-row">
         <PageHeading eyebrow="WORKSPACE" title="Runs" description="Inspect task runs and follow each agent state transition." action={<button className="primary-button" onClick={onNewRun}><Plus size={16} /> New run</button>} />
       </div>
-      <div className="demo-data-banner"><CircleAlert size={14} /><span>These are sample records for the interface preview, not live agent executions.</span><DemoTag /></div>
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>Seeded sample records and your interactive local demo runs. No live tools are connected.</span><DemoTag /></div>
       <section className="panel runs-page-panel">
         <div className="runs-toolbar">
           <div className="filter-tabs">
@@ -487,70 +584,84 @@ function RunsPage({ runs, search, onSelect, onNewRun }: { runs: Run[]; search: s
   );
 }
 
-function ApprovalsPage({ status, onApprove, onFeedback }: { status: 'pending' | 'approved' | 'feedback'; onApprove: () => void; onFeedback: () => void }) {
+function ApprovalsPage({ runs, onApprove, onFeedback }: { runs: Run[]; onApprove: (runId: string) => void; onFeedback: (runId: string) => void }) {
+  const pending = runs.filter((run) => run.approval === 'pending');
+  const [selectedId, setSelectedId] = useState<string | undefined>(pending[0]?.id);
+  const selected = pending.find((run) => run.id === selectedId) ?? pending[0];
   return (
     <main className="main-content">
       <PageHeading eyebrow="SUPERVISION" title="Approvals" description="Review external actions before an agent is allowed to proceed." />
-      <div className="approval-safety-note"><Shield size={16} /><span><strong>Human review is required.</strong> In a live workflow, approval pauses the graph until a supervisor approves or provides feedback.</span></div>
+      <div className="approval-safety-note"><Shield size={16} /><span><strong>Human review is required.</strong> In this demo, approval resumes only the local simulation. No external action is performed.</span></div>
       <div className="approval-layout">
         <section className="panel approval-queue-panel">
-          <div className="panel-heading"><div><h2>Approval queue <DemoTag /></h2><p>Sample request · not a live task</p></div><span className="queue-count">{status === 'pending' ? '1 pending' : '0 pending'}</span></div>
-          {status === 'pending' ? (
-            <button className="approval-queue-item selected">
+          <div className="panel-heading"><div><h2>Approval queue <DemoTag /></h2><p>Sample and simulated requests</p></div><span className="queue-count">{pending.length} pending</span></div>
+          {pending.length ? pending.map((run) => (
+            <button className={`approval-queue-item ${selected?.id === run.id ? 'selected' : ''}`} key={run.id} onClick={() => setSelectedId(run.id)}>
               <div className="queue-leading"><ShieldAlert size={16} /></div>
-              <div className="queue-copy"><strong>Publish research summary</strong><span>Competitive landscape brief</span><small>Requested 2 min ago</small></div>
+              <div className="queue-copy"><strong>{run.title}</strong><span>{run.id} · {run.runKind === 'simulation' ? 'Interactive demo' : 'Seeded sample'}</span><small>Action requires review</small></div>
               <ChevronRight size={16} />
             </button>
-          ) : (
-            <div className="queue-empty"><CheckCircle2 size={19} /><strong>Preview request reviewed</strong><span>No live workflow was resumed.</span></div>
+          )) : (
+            <div className="queue-empty"><CheckCircle2 size={19} /><strong>Approval queue is clear</strong><span>Start a demo task with “publish”, “send” or “write” to create an approval.</span></div>
           )}
         </section>
         <div className="approval-detail-column">
-          <ApprovalCard status={status} onApprove={onApprove} onFeedback={onFeedback} />
-          <section className="panel approval-run-context">
+          {selected ? <ApprovalCard status="pending" run={selected} onApprove={() => onApprove(selected.id)} onFeedback={() => onFeedback(selected.id)} /> : (
+            <div className="panel empty-state approval-empty-detail"><Shield size={21} /><strong>Select a pending request</strong><span>Approval requests from your demo runs will appear here.</span></div>
+          )}
+          {selected && <section className="panel approval-run-context">
             <div className="panel-heading"><div><h2>Run context</h2><p>Details available for review</p></div></div>
-            <div className="context-task"><div className="context-task-icon"><Sparkles size={15} /></div><div><span>TASK</span><strong>Competitive landscape brief</strong></div></div>
-            <div className="context-grid"><div><span>REQUESTED BY</span><strong>Relay agent · sample</strong></div><div><span>RISK LEVEL</span><strong className="text-amber"><CircleAlert size={13} /> External action</strong></div></div>
-            <div className="context-log"><span>AGENT NOTE</span><p>“Research synthesis is ready. I’m requesting permission to publish the findings to the shared project markdown log.”</p></div>
-          </section>
+            <div className="context-task"><div className="context-task-icon"><Sparkles size={15} /></div><div><span>TASK</span><strong>{selected.title}</strong></div></div>
+            <div className="context-grid"><div><span>REQUESTED BY</span><strong>Relay demo agent</strong></div><div><span>RISK LEVEL</span><strong className="text-amber"><CircleAlert size={13} /> External action</strong></div></div>
+            <div className="context-log"><span>AGENT NOTE</span><p>{selected.prompt}</p></div>
+          </section>}
         </div>
       </div>
     </main>
   );
 }
 
-function UsagePage({ onSettings, onExport }: { onSettings: () => void; onExport: () => void }) {
+function UsagePage({ runs, onSettings, onExport }: { runs: Run[]; onSettings: () => void; onExport: () => void }) {
   const entries = [
     ['Competitive landscape brief', '02:41', '$0.13', 'Awaiting approval'],
     ['Summarize Q3 customer interviews', '01:18', '$0.06', 'Running'],
     ['Extract product themes from feedback', '00:54', '$0.04', 'Completed'],
     ['Prepare weekly research digest', '03:07', '$0.16', 'Correcting'],
   ];
+  const interactiveRuns = runs.filter((run) => run.runKind === 'simulation' && run.runtimeSeconds !== undefined);
+  const interactiveUsage = interactiveRuns.reduce((sum, run) => sum + getRunAmount(run), 0);
+  const interactiveRuntime = interactiveRuns.reduce((sum, run) => sum + (run.runtimeSeconds ?? 0), 0);
+  const meteredRuns = runs.filter((run) => run.runtimeSeconds !== undefined);
+  const settledCredits = interactiveRuns.filter((run) => run.status === 'Completed' || run.status === 'Awaiting approval').reduce((sum, run) => sum + getRunCredits(run), 0);
+  const demoCreditsRemaining = Math.max(0, DEMO_STARTING_CREDITS - settledCredits);
+  const monthlyTotal = 8.42 + interactiveUsage;
+  const formatRuntime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   return (
     <main className="main-content">
       <PageHeading eyebrow="BILLING" title="Usage & billing" description="Track estimated execution time and understand how usage is calculated." action={<button className="soft-button"><ChevronDown size={14} /> This month</button>} />
-      <div className="demo-data-banner"><CircleAlert size={14} /><span>All amounts are illustrative sample values. No payment method is connected and no charges have been made.</span><DemoTag /></div>
-      <div className="usage-summary-grid">
-        <div className="metric-card usage-total"><div className="metric-top"><div className="metric-icon metric-blue"><Coins size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Estimated usage</div><div className="metric-value">$8.42</div><div className="metric-footnote">Sample amount · not a real balance</div></div>
-        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-violet"><Timer size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Agent runtime</div><div className="metric-value">2h 14m</div><div className="metric-footnote">Illustrative sample duration</div></div>
-        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-green"><Activity size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Billable runs</div><div className="metric-value">84</div><div className="metric-footnote">Illustrative sample count</div></div>
+      <div className="demo-data-banner"><CircleAlert size={14} /><span>All values are simulated. The rate below is for this demo only; no Stripe request or charge is made.</span><DemoTag /></div>
+          <div className="usage-summary-grid">
+        <div className="metric-card usage-total"><div className="metric-top"><div className="metric-icon metric-blue"><Coins size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Estimated usage</div><div className="metric-value">{money(monthlyTotal, 4)}</div><div className="metric-footnote">$8.42 sample baseline + simulated runs</div></div>
+        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-violet"><Timer size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Agent runtime</div><div className="metric-value">{Math.floor((8040 + interactiveRuntime) / 3600)}h {Math.floor(((8040 + interactiveRuntime) % 3600) / 60)}m</div><div className="metric-footnote">Sample baseline + simulated runtime</div></div>
+        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-green"><Activity size={17} /></div><span className="metric-period">This month</span></div><div className="metric-label">Billable runs</div><div className="metric-value">{84 + interactiveRuns.length}</div><div className="metric-footnote">Sample baseline + demo runs</div></div>
+        <div className="metric-card"><div className="metric-top"><div className="metric-icon metric-amber"><Coins size={17} /></div><span className="metric-period">Demo wallet</span></div><div className="metric-label">Credits remaining</div><div className="metric-value">{demoCreditsRemaining.toFixed(2)}</div><div className="metric-footnote">From {DEMO_STARTING_CREDITS.toFixed(2)} fake preview credits</div></div>
       </div>
       <div className="usage-content-grid">
         <section className="panel usage-chart-panel">
-          <div className="panel-heading"><div><h2>Daily usage <DemoTag /></h2><p>Illustrative runtime charges by day</p></div><span className="chart-total">$8.42</span></div>
+          <div className="panel-heading"><div><h2>Daily usage <DemoTag /></h2><p>Sample history plus locally simulated tasks</p></div><span className="chart-total">{money(monthlyTotal, 4)}</span></div>
           <div className="chart-area">
             <div className="chart-y-labels"><span>$2.00</span><span>$1.50</span><span>$1.00</span><span>$0.50</span><span>$0.00</span></div>
             <div className="chart-plot">
               <div className="chart-gridline" /><div className="chart-gridline" /><div className="chart-gridline" /><div className="chart-gridline" />
               <div className="bars">
                 {[28, 42, 33, 56, 39, 67, 45, 52, 35, 73, 48, 60, 43, 82, 57, 68, 47, 74, 61, 90, 55, 77, 64, 86, 69, 48, 74, 92].map((height, index) => (
-                  <div className={`chart-bar ${index === 19 ? 'chart-bar-highlight' : ''}`} style={{ height: `${height}%` }} key={index} title={`Sample day ${index + 1}`} />
+                  <div className={`chart-bar ${index === 19 || index === 27 && interactiveUsage > 0 ? 'chart-bar-highlight' : ''}`} style={{ height: `${Math.min(100, height + (index === 27 ? Math.min(8, interactiveUsage * 100) : 0))}%` }} key={index} title={index === 27 && interactiveUsage > 0 ? `Latest sample day includes ${money(interactiveUsage, 4)} of simulated usage` : `Sample day ${index + 1}`} />
                 ))}
               </div>
               <div className="chart-x-labels"><span>Oct 1</span><span>Oct 7</span><span>Oct 14</span><span>Oct 21</span><span>Oct 28</span></div>
             </div>
           </div>
-          <div className="chart-legend"><span><i /> Agent runtime · example only</span><span>Illustrative rate, not a live price</span></div>
+          <div className="chart-legend"><span><i /> Runtime usage · demo only</span><span>Illustrative sample distribution</span></div>
         </section>
         <section className="panel billing-setup-panel">
           <div className="billing-setup-icon"><Coins size={17} /></div>
@@ -562,18 +673,30 @@ function UsagePage({ onSettings, onExport }: { onSettings: () => void; onExport:
         </section>
       </div>
       <section className="panel usage-table-panel">
-        <div className="panel-heading"><div><h2>Recent usage <DemoTag /></h2><p>Sample run-level breakdown</p></div><button className="text-action" onClick={onExport}>Export <ArrowDownRight size={14} /></button></div>
+        <div className="panel-heading"><div><h2>Recent usage <DemoTag /></h2><p>Sample records and current demo runs</p></div><button className="text-action" onClick={onExport}>Export CSV <ArrowDownRight size={14} /></button></div>
         <div className="usage-table-head"><span>RUN</span><span>RUNTIME</span><span>ESTIMATED USAGE</span><span>STATUS</span></div>
         {entries.map(([name, runtime, amount, state]) => <div className="usage-row" key={name}><div className="usage-run-name"><div className="run-symbol run-symbol-lavender"><Sparkles size={14} /></div><strong>{name}</strong></div><span>{runtime}</span><strong>{amount}</strong><span className={`usage-state usage-state-${state.toLowerCase().replace(' ', '-')}`}>{state}</span></div>)}
+        {interactiveRuns.map((run) => <div className="usage-row" key={run.id}><div className="usage-run-name"><div className="run-symbol run-symbol-mint"><Sparkles size={14} /></div><strong>{run.title}<small className="ledger-id"> {run.id} · demo</small></strong></div><span>{formatRuntime(run.runtimeSeconds ?? 0)}</span><strong>{money(getRunAmount(run), 4)}</strong><span className={`usage-state usage-state-${run.status.toLowerCase().replace(' ', '-')}`}>{run.status}</span></div>)}
+      </section>
+      <section className="panel metering-panel">
+        <div className="panel-heading"><div><h2>Demo metering breakdown <DemoTag /></h2><p>Every interactive run is calculated from its simulated runtime.</p></div><span className="metering-state">Stripe disconnected</span></div>
+        <div className="metering-equation"><span>Simulated rate</span><strong>{money(DEMO_RATE_PER_SECOND, 4)} / second</strong><i>×</i><span>Runtime seconds</span><i>=</i><strong>USD usage</strong><span>Credits = USD ÷ {money(DEMO_CREDIT_USD_VALUE, 2)}</span></div>
+        {meteredRuns.length ? <div className="ledger-list">{meteredRuns.map((run) => {
+          const isDemo = run.runKind === 'simulation';
+          const isMetered = isDemo && (run.status === 'Completed' || run.status === 'Awaiting approval');
+          return <div className="ledger-row" key={run.id}><div><strong>{run.title}</strong><small>{run.id} · {isDemo ? `sim_inv_${run.id} · local demo ref` : 'seeded sample ref · no Stripe object'}</small></div><span data-label="Runtime">{run.runtimeSeconds} sec</span><span data-label="Rate">{money(run.ratePerSecond ?? DEMO_RATE_PER_SECOND, 4)}/sec</span><strong data-label="Estimated usage">{money(getRunAmount(run), 4)} · {getRunCredits(run).toFixed(2)} cr</strong><span className="ledger-state" data-label="Billing state">{isDemo ? isMetered ? 'Metered preview' : 'Estimate only' : 'Seeded sample'}</span></div>;
+        })}</div> : <div className="ledger-empty">Start a demo task to add a per-run metering record here.</div>}
+        <div className="metering-footnote"><LockKeyhole size={13} />No Stripe customer, invoice, payment intent, credit wallet, or charge exists. Demo invoice references are local labels only.</div>
+        <div className="demo-event-trail"><strong>Simulated billing lifecycle</strong><span>run completed / approval gate</span><ArrowRight size={13} /><span>usage metered</span><ArrowRight size={13} /><span>invoice previewed</span><ArrowRight size={13} /><span className="event-not-sent">payment not sent</span></div>
       </section>
     </main>
   );
 }
 
-function SettingsPage({ onShowNotice }: { onShowNotice: (message: string) => void }) {
+function SettingsPage({ onShowNotice, onResetDemo }: { onShowNotice: (message: string) => void; onResetDemo: () => void }) {
   return (
     <main className="main-content">
-      <PageHeading eyebrow="WORKSPACE" title="Settings" description="Configure model access, tools, safety rules and billing connections." />
+      <PageHeading eyebrow="WORKSPACE" title="Settings" description="Configure model access, tools, safety rules and billing connections." action={<button className="soft-button" onClick={onResetDemo}>Reset demo data</button>} />
       <div className="demo-data-banner"><CircleAlert size={14} /><span>Live execution and payments are unavailable until connections are configured.</span><DemoTag /></div>
       <div className="settings-layout">
         <section className="settings-main">
@@ -628,16 +751,26 @@ function SettingsPage({ onShowNotice }: { onShowNotice: (message: string) => voi
 }
 
 function RunDetailDrawer({ run, onClose }: { run: Run; onClose: () => void }) {
+  const completedSteps = run.status === 'Completed' ? workflowSteps.length : Math.max(0, run.stage ?? (run.status === 'Awaiting approval' ? 3 : 1));
   return (
     <div className="drawer-backdrop" onClick={onClose} role="presentation">
       <aside className="run-drawer" onClick={(event) => event.stopPropagation()} aria-label="Run details">
-        <div className="drawer-header"><div><span className="eyebrow">SAMPLE RUN · {run.id}</span><button className="drawer-close" onClick={onClose} aria-label="Close run details"><X size={18} /></button></div><h2>{run.title}</h2><StatusBadge status={run.status} /></div>
+        <div className="drawer-header"><div><span className="eyebrow">{run.runKind === 'simulation' ? 'INTERACTIVE DEMO' : 'SAMPLE RUN'} · {run.id}</span><button className="drawer-close" onClick={onClose} aria-label="Close run details"><X size={18} /></button></div><h2>{run.title}</h2><StatusBadge status={run.status} /></div>
         <div className="drawer-metrics"><div><span>Duration</span><strong>{run.elapsed}</strong></div><div><span>Est. usage</span><strong>{run.cost}</strong></div></div>
         <div className="drawer-section-title">Workflow timeline <DemoTag /></div>
         <div className="timeline">
-          {run.steps.map((step, index) => <div className={`timeline-item ${index < 2 ? 'timeline-done' : ''} ${index === 2 ? 'timeline-current' : ''}`} key={step}><div className="timeline-node">{index < 2 ? <Check size={11} /> : <span />}</div><div><strong>{step}</strong><span>{index === 3 ? 'Waiting for supervisor review' : index < 2 ? 'Complete · sample event' : 'Sample state'}</span></div></div>)}
+          {workflowSteps.map((step, index) => {
+            const isApproval = run.status === 'Awaiting approval' && index === 3;
+            const isDone = index < completedSteps && !isApproval;
+            const isCurrent = isApproval || (run.status !== 'Completed' && index === completedSteps);
+            const event = isApproval ? 'Paused · supervisor decision required' : isDone ? 'Complete · simulated event' : isCurrent ? 'In progress · simulated state' : 'Queued';
+            return <div className={`timeline-item ${isDone ? 'timeline-done' : ''} ${isCurrent ? 'timeline-current' : ''}`} key={step}><div className="timeline-node">{isDone ? <Check size={11} /> : <span />}</div><div><strong>{step}</strong><span>{event}</span></div></div>;
+          })}
         </div>
-        <div className="drawer-disclaimer"><CircleAlert size={15} />No live task is running. This timeline is sample data.</div>
+        {run.prompt && <div className="run-result-card"><span className="result-label">TASK PROMPT</span><p>{run.prompt}</p></div>}
+        {run.output && <div className="run-result-card"><span className="result-label">DEMO RESULT</span><p>{run.output}</p></div>}
+        {run.feedback && <div className="run-result-card feedback-result"><span className="result-label">SUPERVISOR FEEDBACK</span><p>{run.feedback}</p></div>}
+        <div className="drawer-disclaimer"><CircleAlert size={15} />Simulation only: no Claude call, tool execution, file change, external action, or payment occurred.</div>
         <button className="soft-button full-width" onClick={onClose}>Close details</button>
       </aside>
     </div>
@@ -665,31 +798,129 @@ function Modal({
 
 function App() {
   const [activeView, setActiveView] = useState<View>('Overview');
-  const [runs] = useState(initialRuns);
+  const [runs, setRuns] = useState<Run[]>(readSavedRuns);
   const [search, setSearch] = useState('');
   const [selectedRun, setSelectedRun] = useState<Run | null>(null);
   const [showComposer, setShowComposer] = useState(false);
   const [draft, setDraft] = useState('');
-  const [approvalState, setApprovalState] = useState<'pending' | 'approved' | 'feedback'>('pending');
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [feedbackRunId, setFeedbackRunId] = useState<string | undefined>();
   const [notice, setNotice] = useState('');
   const [showIntegrationNotice, setShowIntegrationNotice] = useState(true);
+
+  useEffect(() => {
+    localStorage.setItem('relay-demo-runs-v1', JSON.stringify(runs));
+  }, [runs]);
+
+  useEffect(() => {
+    if (!runs.some((run) => run.runKind === 'simulation' && (run.status === 'Running' || run.status === 'Correcting'))) return;
+    const timer = window.setInterval(() => {
+      setRuns((currentRuns) => currentRuns.map((run) => {
+        if (run.runKind !== 'simulation' || (run.status !== 'Running' && run.status !== 'Correcting')) return run;
+        const nextStage = (run.stage ?? 0) + 1;
+        if (nextStage >= 4 && taskNeedsApproval(run.prompt ?? '') && run.approval !== 'approved') {
+          return { ...run, status: 'Awaiting approval', approval: 'pending', stage: 3, steps: workflowSteps, output: makeDemoOutput(run.prompt ?? run.title, run.feedback) };
+        }
+        if (nextStage >= 5) {
+          return { ...run, status: 'Completed', approval: run.approval ?? 'none', stage: 5, steps: workflowSteps, output: makeDemoOutput(run.prompt ?? run.title, run.feedback) };
+        }
+        return { ...run, status: nextStage >= 3 ? 'Correcting' : 'Running', stage: nextStage, steps: workflowSteps };
+      }));
+    }, 850);
+    return () => window.clearInterval(timer);
+  }, [runs]);
 
   const filteredRuns = useMemo(() => runs.filter((run) =>
     `${run.title} ${run.id} ${run.owner}`.toLowerCase().includes(search.toLowerCase()),
   ), [runs, search]);
 
-  const handleFeedback = () => setShowFeedback(true);
-  const saveFeedback = () => {
-    setShowFeedback(false);
-    setApprovalState('feedback');
-    setFeedback('');
-    setNotice('Preview feedback recorded. No task was resumed.');
+  const pendingApprovals = runs.filter((run) => run.approval === 'pending');
+  const approvalRun = pendingApprovals[0];
+  const activeRun = runs.find((run) => run.runKind === 'simulation' && (run.status === 'Running' || run.status === 'Correcting' || run.status === 'Awaiting approval')) ?? runs.find((run) => run.status === 'Running' || run.status === 'Correcting');
+  const selectedRunCurrent = selectedRun ? runs.find((run) => run.id === selectedRun.id) ?? selectedRun : null;
+
+  const handleFeedback = (runId?: string) => {
+    setFeedbackRunId(runId ?? approvalRun?.id);
+    setShowFeedback(true);
   };
-  const approvePreview = () => {
-    setApprovalState('approved');
-    setNotice('Preview approval recorded. No external action was performed.');
+  const saveFeedback = () => {
+    const targetId = feedbackRunId ?? approvalRun?.id;
+    if (!targetId) return;
+    setRuns((current) => current.map((run) => run.id === targetId ? {
+      ...run,
+      status: 'Correcting',
+      runKind: 'simulation',
+      approval: 'feedback',
+      feedback,
+      stage: 3,
+      steps: workflowSteps,
+      output: makeDemoOutput(run.prompt ?? run.title, feedback),
+    } : run));
+    setShowFeedback(false);
+    setFeedback('');
+    setNotice('Feedback applied to the demo run. It will revise the draft and request approval again.');
+  };
+  const approvePreview = (runId?: string) => {
+    const targetId = runId ?? approvalRun?.id;
+    if (!targetId) return;
+    setRuns((current) => current.map((run) => {
+      if (run.id !== targetId) return run;
+      if (run.runKind === 'simulation' || run.approval === 'pending') return { ...run, runKind: 'simulation', approval: 'approved', status: 'Running', stage: 4, steps: workflowSteps };
+      return { ...run, approval: 'approved', status: 'Completed', output: `${run.output ?? 'Sample result'} Supervisor approved the demo action; no external file was changed.` };
+    }));
+    setNotice('Demo approval recorded. The simulated run will continue; no external action will occur.');
+  };
+  const startDemoRun = () => {
+    const prompt = draft.trim();
+    if (!prompt) return;
+    const id = `demo_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const runtimeSeconds = Math.max(18, 18 + Math.min(prompt.length, 100));
+    const title = prompt.split(/[.!?]/)[0].trim().slice(0, 54) || 'Interactive demo task';
+    const needsApproval = taskNeedsApproval(prompt);
+    const newRun: Run = {
+      id,
+      title,
+      status: 'Running',
+      owner: 'You',
+      initials: 'JD',
+      elapsed: formatDuration(runtimeSeconds),
+      cost: money(runtimeSeconds * DEMO_RATE_PER_SECOND, 4),
+      time: 'just now',
+      color: 'mint',
+      steps: workflowSteps,
+      runKind: 'simulation',
+      approval: 'none',
+      prompt,
+      stage: 0,
+      runtimeSeconds,
+      ratePerSecond: DEMO_RATE_PER_SECOND,
+    };
+    setRuns((current) => [newRun, ...current]);
+    setDraft('');
+    setShowComposer(false);
+    setActiveView('Runs');
+    setSelectedRun(newRun);
+    setNotice(needsApproval ? 'Demo task started. It will pause at the approval gate before its proposed external action.' : 'Demo task started. Results will appear in this run drawer shortly.');
+  };
+  const resetDemo = () => {
+    setRuns(initialRuns);
+    localStorage.removeItem('relay-demo-runs-v1');
+    setSelectedRun(null);
+    setNotice('Demo data reset to the original sample records.');
+  };
+  const exportUsageCsv = () => {
+    const rows = [
+      ['run_id', 'task', 'runtime_seconds', 'rate_per_second_usd', 'estimated_usage_usd', 'demo_credits', 'demo_invoice_reference', 'status', 'billing_mode'],
+      ...runs.map((run) => [run.id, run.title, String(run.runtimeSeconds ?? 0), String(run.ratePerSecond ?? DEMO_RATE_PER_SECOND), getRunAmount(run).toFixed(4), getRunCredits(run).toFixed(2), run.runKind === 'simulation' ? `sim_inv_${run.id}` : 'seeded_sample_ref', run.status, run.runKind === 'simulation' ? 'demo_only_no_stripe' : 'illustrative_sample']),
+    ];
+    const csv = rows.map((row) => row.map((field) => `"${field.replaceAll('"', '""')}"`).join(',')).join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = 'relay-demo-usage.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setNotice('Downloaded the demo usage ledger as CSV. It contains no real billing data.');
   };
   const handleNav = (view: View) => {
     setActiveView(view);
@@ -697,31 +928,32 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar activeView={activeView} onNavigate={handleNav} />
+      <Sidebar activeView={activeView} onNavigate={handleNav} pendingCount={pendingApprovals.length} />
       <div className="app-main">
         <Header activeView={activeView} onNewRun={() => setShowComposer(true)} onSearch={setSearch} onNotify={() => setNotice('No new live notifications. Sample activity is shown below.')} />
-        {activeView === 'Overview' && <Overview runs={filteredRuns} approvalState={approvalState} showIntegrationNotice={showIntegrationNotice} onSettings={() => handleNav('Settings')} onDismissNotice={() => setShowIntegrationNotice(false)} onNewRun={() => setShowComposer(true)} onApprove={approvePreview} onFeedback={handleFeedback} onSelectRun={setSelectedRun} onViewAll={() => handleNav('Runs')} />}
+        {activeView === 'Overview' && <Overview runs={filteredRuns} approvalRun={approvalRun} activeRun={activeRun} showIntegrationNotice={showIntegrationNotice} onSettings={() => handleNav('Settings')} onDismissNotice={() => setShowIntegrationNotice(false)} onNewRun={() => setShowComposer(true)} onApprove={approvePreview} onFeedback={handleFeedback} onSelectRun={setSelectedRun} onViewAll={() => handleNav('Runs')} />}
         {activeView === 'Runs' && <RunsPage runs={runs} search={search} onSelect={setSelectedRun} onNewRun={() => setShowComposer(true)} />}
-        {activeView === 'Approvals' && <ApprovalsPage status={approvalState} onApprove={approvePreview} onFeedback={handleFeedback} />}
-        {activeView === 'Usage' && <UsagePage onSettings={() => handleNav('Settings')} onExport={() => setNotice('This usage table contains sample data only; there is no live ledger to export.')} />}
-        {activeView === 'Settings' && <SettingsPage onShowNotice={setNotice} />}
-        <footer className="app-footer"><div><span className="footer-status"><i />Preview environment</span><span className="footer-divider">/</span><span>Sample records · nothing is executing or billing</span></div><a href="#safety" onClick={(event) => { event.preventDefault(); handleNav('Settings'); }}>Safety & setup <ArrowRight size={12} /></a></footer>
+        {activeView === 'Approvals' && <ApprovalsPage runs={runs} onApprove={approvePreview} onFeedback={handleFeedback} />}
+        {activeView === 'Usage' && <UsagePage runs={runs} onSettings={() => handleNav('Settings')} onExport={exportUsageCsv} />}
+        {activeView === 'Settings' && <SettingsPage onShowNotice={setNotice} onResetDemo={resetDemo} />}
+        <footer className="app-footer"><div><span className="footer-status"><i />Interactive demo</span><span className="footer-divider">/</span><span>Simulated locally · no live tools or charges</span></div><a href="#safety" onClick={(event) => { event.preventDefault(); handleNav('Settings'); }}>Safety & setup <ArrowRight size={12} /></a></footer>
       </div>
-      {selectedRun && <RunDetailDrawer run={selectedRun} onClose={() => setSelectedRun(null)} />}
+      {selectedRunCurrent && <RunDetailDrawer run={selectedRunCurrent} onClose={() => setSelectedRun(null)} />}
       {showComposer && <Modal title="Create a new task" onClose={() => setShowComposer(false)}>
-        <p className="modal-description">Describe a bounded task for your agent. Live runs are disabled until Claude and the agent service are connected.</p>
+        <p className="modal-description">Run a local simulation to explore the workflow, sample result, supervisor gate, and usage meter. No model or tools are called.</p>
+        <div className="demo-template-row"><span>Try a demo prompt</span>{demoTemplates.map((template) => <button key={template.label} className="template-chip" onClick={() => setDraft(template.prompt)}>{template.label}</button>)}</div>
         <label className="field-label" htmlFor="task-prompt">Task instructions</label>
         <textarea id="task-prompt" className="task-textarea" rows={4} placeholder="Example: Compare the public pricing pages for these three tools..." value={draft} onChange={(event) => setDraft(event.target.value)} />
-        <div className="composer-safety"><Shield size={14} /><span>External actions will pause for your approval. Python analysis is isolated and has no network access.</span></div>
-        <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Cannot start a live run</strong>Connect Anthropic Claude and the agent backend in Settings first. This draft will not be sent or stored.</span></div>
-        <div className="modal-actions"><button className="soft-button" onClick={() => setShowComposer(false)}>Cancel</button><button className="primary-button disabled-button" onClick={() => setNotice('Live runs are unavailable: Claude and the agent backend are not connected. Your draft was not sent.')} disabled={!draft.trim()}><Play size={14} /> Start live run</button></div>
+        <div className="composer-safety"><Shield size={14} /><span>Prompts containing publish, send, post, write, delete, share, email, or upload pause for your demo approval.</span></div>
+        <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Demo mode only</strong>Results are deterministic sample text. Python, web scraping, markdown writes, Claude, and Stripe are not invoked.</span></div>
+        <div className="modal-actions"><button className="soft-button" onClick={() => setShowComposer(false)}>Cancel</button><button className="primary-button" onClick={startDemoRun} disabled={!draft.trim()}><Play size={14} /> Run demo task</button></div>
       </Modal>}
       {showFeedback && <Modal title="Provide supervisor feedback" onClose={() => setShowFeedback(false)}>
-        <p className="modal-description">In a live run, this note would return to the paused agent for correction. Here, it only updates the sample approval state.</p>
+        <p className="modal-description">Your note is applied to the simulated draft. The demo advances through correction and asks for approval again.</p>
         <label className="field-label" htmlFor="approval-feedback">Feedback for the agent</label>
         <textarea id="approval-feedback" className="task-textarea" rows={4} placeholder="Describe what should change before this action can proceed..." value={feedback} onChange={(event) => setFeedback(event.target.value)} />
-        <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Preview only</strong>Feedback will not be sent to an agent or used to perform an external action.</span></div>
-        <div className="modal-actions"><button className="soft-button" onClick={() => setShowFeedback(false)}>Cancel</button><button className="primary-button" onClick={saveFeedback} disabled={!feedback.trim()}><MessageSquareText size={14} /> Save preview feedback</button></div>
+        <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Local simulation</strong>Feedback is saved in this browser’s demo run only. No agent or external system receives it.</span></div>
+        <div className="modal-actions"><button className="soft-button" onClick={() => setShowFeedback(false)}>Cancel</button><button className="primary-button" onClick={saveFeedback} disabled={!feedback.trim()}><MessageSquareText size={14} /> Apply feedback</button></div>
       </Modal>}
       {notice && <div className="toast-notice" role="status"><CircleAlert size={16} /><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss notification"><X size={15} /></button></div>}
     </div>
