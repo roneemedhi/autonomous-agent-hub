@@ -1,0 +1,28 @@
+kind = "slides"
+previewPath = "/relay-overview-deck/"
+title = "Relay Project Deck"
+description = "An 8-slide product overview of Relay’s supervised agent demo, approval flow, simulated usage model, and planned production architecture."
+version = "1.0.0"
+id = "artifacts/relay-overview-deck"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/relay-overview-deck/" ]
+localPort = 25394
+
+[services.development]
+run = "pnpm --filter @workspace/relay-overview-deck run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/relay-overview-deck", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/relay-overview-deck/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25394"
+BASE_PATH = "/relay-overview-deck/"

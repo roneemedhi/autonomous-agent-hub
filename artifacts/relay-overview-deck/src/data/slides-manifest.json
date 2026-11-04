@@ -1,0 +1,66 @@
+[
+  {
+    "id": "a26a4d2e-1f59-4c97-bcc9-3203e9d00d19",
+    "position": 1,
+    "filepath": "src/pages/slides/Relay.tsx",
+    "title": "Relay",
+    "description": "Supervised agent workflows, human approval, transparent usage",
+    "speakerNotes": ""
+  },
+  {
+    "id": "76c4d92e-28cb-4a91-8dd2-98c4385cb2f1",
+    "position": 2,
+    "filepath": "src/pages/slides/Delegate.tsx",
+    "title": "Delegate steps. Keep the decision.",
+    "description": "The supervised run lifecycle and its human review gate.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6eea6efb-05dd-4ac7-ae16-dd91dd8f88c8",
+    "position": 3,
+    "filepath": "src/pages/slides/Workspace.tsx",
+    "title": "One workspace for the full run",
+    "description": "A walkthrough of the five Relay workspace areas.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "bbd7c80e-3740-4e52-961c-936e887b0fa4",
+    "position": 4,
+    "filepath": "src/pages/slides/Transitions.tsx",
+    "title": "See each transition, not just a final answer",
+    "description": "The browser simulation advances through each workflow state.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "c0ba1ec1-a0d2-491f-b7be-bd1f3f708a78",
+    "position": 5,
+    "filepath": "src/pages/slides/Review.tsx",
+    "title": "Human review is a state transition",
+    "description": "A local approval or feedback decision, with external action held back.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "98d2e815-bd29-48d2-b527-685e704e087d",
+    "position": 6,
+    "filepath": "src/pages/slides/SampleOutputs.tsx",
+    "title": "Sample outputs make the demo tangible",
+    "description": "Fictional locally generated output and sample signup data.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e30f5580-4ce8-45d4-99a5-7f1a2533810f",
+    "position": 7,
+    "filepath": "src/pages/slides/Usage.tsx",
+    "title": "Usage math is visible and exportable",
+    "description": "Illustrative runtime rate, demo credit calculation, and CSV ledger.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "2be7c4e9-1573-4865-a6d0-9859f2e89e11",
+    "position": 8,
+    "filepath": "src/pages/slides/NextMilestone.tsx",
+    "title": "The production runtime is the next milestone",
+    "description": "Planned production services versus the current browser simulation.",
+    "speakerNotes": ""
+  }
+]
