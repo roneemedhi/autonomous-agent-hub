@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/relay-product-overview-film/"
+title = "Relay Product Overview Film"
+description = "A short animated overview of Relay’s supervised workflow, human approval gates, sample outputs, demo usage meter, and planned production runtime."
+version = "1.0.0"
+id = "artifacts/relay-product-overview-film"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/relay-product-overview-film/" ]
+localPort = 21116
+
+[services.development]
+run = "pnpm --filter @workspace/relay-product-overview-film run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/relay-product-overview-film", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/relay-product-overview-film/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21116"
+BASE_PATH = "/relay-product-overview-film/"
