@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Agent Platform"
+title = "Autonomous Agent Hub"
 description = "A commercial workspace for supervising autonomous multi-step AI tasks, reviewing human approval requests, inspecting activity and managing usage-based billing."
 version = "1.0.0"
 id = "artifacts/agent-platform"

@@ -34,13 +34,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   width: 244px; flex: 0 0 244px; min-height: 100vh; background: #182331; color: #d7dfeb;
   display: flex; flex-direction: column; padding: 0 15px 14px; border-right: 1px solid #243141;
 }
-.brand-row { height: 76px; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+.brand-row { height: 76px; display: flex; align-items: center; gap: 10px; padding: 0 8px; min-width: 0; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: 10px; color: white; background: linear-gradient(145deg, #8675ff, #5949d5);
   display: grid; place-items: center; box-shadow: 0 5px 14px #6555e244;
 }
-.brand-name { font-size: 21px; letter-spacing: -.8px; font-weight: 740; color: #fbfcff; }
-.brand-name span { color: #a99eff; }
+.brand-name { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.08; letter-spacing: -.25px; font-weight: 740; color: #fbfcff; }
+.brand-name-primary { color: #fbfcff; }
+.brand-name-accent { color: #a99eff; }
 .workspace-switch { margin-left: auto; display: grid; place-items: center; width: 29px; height: 29px; border: 0; color: #92a0b2; border-radius: 7px; background: transparent; }
 .workspace-switch:hover, .more-button:hover { color: #fff; background: #ffffff14; }
 .workspace-label { padding: 12px 10px 8px; font-size: 9px; font-weight: 700; letter-spacing: 1.2px; color: #8290a3; }

@@ -6,9 +6,11 @@ id = "CrubydhurHH4X3hgaMYlZ"
 uri = "file://.local/outputs/Relay-Project-Deck.pdf"
 type = "pdf"
 title = "Relay Project Deck.pdf"
+logical_id = "1a8970a1-bd8f-410a-8a38-db25567aad0b"
 
 [[outputs]]
 id = "-LtRPi1ea1opBRNUF9zd1"
 uri = "file://.local/outputs/Relay-Project-Deck.pptx"
 type = "slides"
 title = "Relay Project Deck.pptx"
+logical_id = "de189768-a0e0-4f7c-b2fd-0e895d155811"

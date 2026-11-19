@@ -244,8 +244,11 @@ function Sidebar({ activeView, onNavigate, pendingCount }: { activeView: View; o
   return (
     <aside className="sidebar">
       <div className="brand-row">
-        <div className="brand-mark"><Sparkles size={19} strokeWidth={2.2} /></div>
-        <div className="brand-name">relay<span>.</span></div>
+        <div className="brand-mark" role="img" aria-label="Autonomous Agent Hub"><Sparkles size={19} strokeWidth={2.2} /></div>
+        <div className="brand-name" aria-hidden="true">
+          <span className="brand-name-primary">Autonomous</span>
+          <span className="brand-name-accent">Agent Hub</span>
+        </div>
         <button className="workspace-switch" aria-label="Switch workspace"><ChevronDown size={15} /></button>
       </div>
       <div className="workspace-label">WORKSPACE</div>
@@ -612,7 +615,7 @@ function ApprovalsPage({ runs, onApprove, onFeedback }: { runs: Run[]; onApprove
           {selected && <section className="panel approval-run-context">
             <div className="panel-heading"><div><h2>Run context</h2><p>Details available for review</p></div></div>
             <div className="context-task"><div className="context-task-icon"><Sparkles size={15} /></div><div><span>TASK</span><strong>{selected.title}</strong></div></div>
-            <div className="context-grid"><div><span>REQUESTED BY</span><strong>Relay demo agent</strong></div><div><span>RISK LEVEL</span><strong className="text-amber"><CircleAlert size={13} /> External action</strong></div></div>
+            <div className="context-grid"><div><span>REQUESTED BY</span><strong>Autonomous Agent Hub demo agent</strong></div><div><span>RISK LEVEL</span><strong className="text-amber"><CircleAlert size={13} /> External action</strong></div></div>
             <div className="context-log"><span>AGENT NOTE</span><p>{selected.prompt}</p></div>
           </section>}
         </div>
@@ -917,7 +920,7 @@ function App() {
     const csv = rows.map((row) => row.map((field) => `"${field.replaceAll('"', '""')}"`).join(',')).join('\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    link.download = 'relay-demo-usage.csv';
+    link.download = 'autonomous-agent-hub-demo-usage.csv';
     link.click();
     URL.revokeObjectURL(link.href);
     setNotice('Downloaded the demo usage ledger as CSV. It contains no real billing data.');
