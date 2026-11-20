@@ -5,7 +5,7 @@
     "filepath": "src/pages/slides/Relay.tsx",
     "title": "Relay",
     "description": "Supervised agent workflows, human approval, transparent usage",
-    "speakerNotes": ""
+    "speakerNotes": "Open by framing Relay as a supervised agent-workflow concept: delegate execution while keeping people in control. This deck demonstrates the experience in a local browser simulation; it is not connected to production services."
   },
   {
     "id": "76c4d92e-28cb-4a91-8dd2-98c4385cb2f1",
@@ -13,7 +13,7 @@
     "filepath": "src/pages/slides/Delegate.tsx",
     "title": "Delegate steps. Keep the decision.",
     "description": "The supervised run lifecycle and its human review gate.",
-    "speakerNotes": ""
+    "speakerNotes": "Walk through the run lifecycle from delegated steps to a human decision. Emphasize that the browser demo illustrates the states and review gate locally; the production orchestration is planned, not live here."
   },
   {
     "id": "6eea6efb-05dd-4ac7-ae16-dd91dd8f88c8",
@@ -21,7 +21,7 @@
     "filepath": "src/pages/slides/Workspace.tsx",
     "title": "One workspace for the full run",
     "description": "A walkthrough of the five Relay workspace areas.",
-    "speakerNotes": ""
+    "speakerNotes": "Orient the audience to the five workspace areas and how they support one run from start to review. Treat the displayed workspace as a local simulation, not a deployed service-backed product."
   },
   {
     "id": "bbd7c80e-3740-4e52-961c-936e887b0fa4",
@@ -29,7 +29,7 @@
     "filepath": "src/pages/slides/Transitions.tsx",
     "title": "See each transition, not just a final answer",
     "description": "The browser simulation advances through each workflow state.",
-    "speakerNotes": ""
+    "speakerNotes": "Use the sequence to show how a run changes state, rather than focusing only on its final answer. These transitions are simulated in the browser; production execution through FastAPI and LangGraph is planned."
   },
   {
     "id": "c0ba1ec1-a0d2-491f-b7be-bd1f3f708a78",
@@ -37,7 +37,7 @@
     "filepath": "src/pages/slides/Review.tsx",
     "title": "Human review is a state transition",
     "description": "A local approval or feedback decision, with external action held back.",
-    "speakerNotes": ""
+    "speakerNotes": "Show that approval or feedback is an explicit human decision in the workflow. In this demo the choice is local and does not trigger an external action; production integrations are not connected."
   },
   {
     "id": "98d2e815-bd29-48d2-b527-685e704e087d",
@@ -45,7 +45,7 @@
     "filepath": "src/pages/slides/SampleOutputs.tsx",
     "title": "Sample outputs make the demo tangible",
     "description": "Fictional locally generated output and sample signup data.",
-    "speakerNotes": ""
+    "speakerNotes": "Use these examples to make the experience concrete, while calling out that outputs are fictional and generated locally and signup data is sample data. They are not results from a live Claude-backed service."
   },
   {
     "id": "e30f5580-4ce8-45d4-99a5-7f1a2533810f",
@@ -53,7 +53,7 @@
     "filepath": "src/pages/slides/Usage.tsx",
     "title": "Usage math is visible and exportable",
     "description": "Illustrative runtime rate, demo credit calculation, and CSV ledger.",
-    "speakerNotes": ""
+    "speakerNotes": "Explain that the runtime rate and credit math are illustrative, and the CSV is a demo ledger for visibility. They do not represent live metering, billing, or Stripe transactions."
   },
   {
     "id": "2be7c4e9-1573-4865-a6d0-9859f2e89e11",
@@ -61,6 +61,6 @@
     "filepath": "src/pages/slides/NextMilestone.tsx",
     "title": "The production runtime is the next milestone",
     "description": "Planned production services versus the current browser simulation.",
-    "speakerNotes": ""
+    "speakerNotes": "Close by separating the working browser simulation from the planned production runtime: FastAPI and LangGraph for orchestration, Claude for model-backed work, and Stripe for billing. These services are future integrations, not active connections in this walkthrough."
   }
 ]
