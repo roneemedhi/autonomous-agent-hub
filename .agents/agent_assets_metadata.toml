@@ -28,3 +28,17 @@ mtime_ms = 1795146584908
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:6feb4ae9-436c-4be4-a563-57f38e7ec78c/de189768-a0e0-4f7c-b2fd-0e895d155811/541bda2a-4a06-4974-88e8-44060213789a"
 storage_version_token = "1795146585667964"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "1oqgWvtVDy0ZdpxromNGX"
+uri = "file://.local/outputs/Autonomous-Agent-Hub.pptx"
+type = "slides"
+title = "Autonomous Agent Hub (PPTX)"
+description = "12-slide PowerPoint deck with the approved copy and presenter notes."
+logical_id = "92604209-bbd7-4f5a-9edd-2b104263964f"
+content_hash = "sha256:9c7cbcdb85ab3e313aa28204a44a8ecaff29754b004654c3e8305696497248e6"
+size = 1346992
+mtime_ms = 1795147761451
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:6feb4ae9-436c-4be4-a563-57f38e7ec78c/92604209-bbd7-4f5a-9edd-2b104263964f/37ebed47-6af6-4880-bc48-93f9d2cb4bc9"
+storage_version_token = "1795147762116029"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"

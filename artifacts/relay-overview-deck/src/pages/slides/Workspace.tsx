@@ -5,21 +5,12 @@ export default function Workspace() {
         <div className="h-[.45vw] w-[4vw] rounded-full bg-[#6656df]" />
         <h1 className="mt-[2.2vh] font-display text-[4.2vw] font-bold leading-[1.02] tracking-[-.065em]">One workspace for the full run</h1>
       </div>
-      <div className="absolute left-[6vw] top-[29vh] w-[43vw]">
+      <div className="absolute left-[6vw] top-[32vh] w-[43vw]">
         <div className="border-t border-[#dfe3e9] py-[2.2vh]">
           <p className="text-[2vw] leading-[1.38] text-[#465266]"><strong className="font-bold text-[#18212f]">Overview:</strong> run activity and workflow state</p>
         </div>
         <div className="border-t border-[#dfe3e9] py-[2.2vh]">
           <p className="text-[2vw] leading-[1.38] text-[#465266]"><strong className="font-bold text-[#18212f]">Runs:</strong> task prompt, timeline, and generated result</p>
-        </div>
-        <div className="border-t border-[#dfe3e9] py-[2.2vh]">
-          <p className="text-[2vw] leading-[1.38] text-[#465266]"><strong className="font-bold text-[#18212f]">Approvals:</strong> review, approve, or provide feedback</p>
-        </div>
-        <div className="border-t border-[#dfe3e9] py-[2.2vh]">
-          <p className="text-[2vw] leading-[1.38] text-[#465266]"><strong className="font-bold text-[#18212f]">Usage:</strong> runtime meter, demo credits, ledger, and CSV export</p>
-        </div>
-        <div className="border-t border-b border-[#dfe3e9] py-[2.2vh]">
-          <p className="text-[2vw] leading-[1.38] text-[#465266]"><strong className="font-bold text-[#18212f]">Settings:</strong> disconnected services and resettable demo data</p>
         </div>
       </div>
       <div className="absolute right-[6vw] top-[27vh] h-[62vh] w-[41vw] overflow-hidden rounded-[1.5vw] bg-[#16202e] p-[1.15vw] shadow-xl">

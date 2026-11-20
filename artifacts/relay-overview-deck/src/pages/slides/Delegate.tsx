@@ -6,20 +6,7 @@ export default function Delegate() {
         <div className="h-[.45vw] w-[4vw] rounded-full bg-[#6656df]" />
         <h1 className="mt-[2.2vh] max-w-[60vw] font-display text-[4.4vw] font-bold leading-[1.02] tracking-[-.065em]">Delegate steps. Keep the decision.</h1>
       </div>
-      <div className="absolute left-[6vw] top-[32vh] w-[39vw] space-y-[3.4vh]">
-        <div className="flex gap-[1.2vw]">
-          <span className="mt-[.7vh] h-[.7vw] w-[.7vw] shrink-0 rounded-full bg-[#6656df]" />
-          <p className="text-[2vw] leading-[1.43] text-[#465266]">Demo lifecycle: plan → execute tools → evaluate → correct → report</p>
-        </div>
-        <div className="flex gap-[1.2vw]">
-          <span className="mt-[.7vh] h-[.7vw] w-[.7vw] shrink-0 rounded-full bg-[#6656df]" />
-          <p className="text-[2vw] leading-[1.43] text-[#465266]">External-action requests pause for supervisor review</p>
-        </div>
-        <div className="flex gap-[1.2vw]">
-          <span className="mt-[.7vh] h-[.7vw] w-[.7vw] shrink-0 rounded-full bg-[#6656df]" />
-          <p className="text-[2vw] leading-[1.43] text-[#465266]">Run status, sample result, and estimated usage stay visible</p>
-        </div>
-      </div>
+      <p className="absolute left-[6vw] top-[30vh] w-[34vw] text-[2.35vw] font-medium leading-[1.45] text-[#465266]">Demo lifecycle: plan → execute tools → evaluate → correct → report</p>
       <div className="absolute right-[6vw] top-[29vh] h-[58vh] w-[42vw] rounded-[1.8vw] bg-[#16202e] p-[2vw] text-white">
         <div className="absolute left-[3.7vw] top-[8vh] h-[35vh] w-[.13vw] bg-[#536071]" />
         <div className="relative flex h-full flex-col justify-between">
@@ -46,7 +33,6 @@ export default function Delegate() {
           </div>
         </div>
       </div>
-      <div className="absolute bottom-[5vh] right-[6vw] h-[.6vw] w-[.6vw] rounded-full bg-[#168768]" />
     </div>
   );
 }

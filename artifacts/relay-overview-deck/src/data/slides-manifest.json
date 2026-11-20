@@ -12,36 +12,68 @@
     "position": 2,
     "filepath": "src/pages/slides/Delegate.tsx",
     "title": "Delegate steps. Keep the decision.",
-    "description": "The supervised run lifecycle and its human review gate.",
+    "description": "Demo lifecycle: plan → execute tools → evaluate → correct → report",
     "speakerNotes": "Walk through the run lifecycle from delegated steps to a human decision. Emphasize that the browser demo illustrates the states and review gate locally; the production orchestration is planned, not live here."
   },
   {
-    "id": "6eea6efb-05dd-4ac7-ae16-dd91dd8f88c8",
+    "id": "15cc919d-ec67-4b14-a493-07eb1bd015a4",
     "position": 3,
+    "filepath": "src/pages/slides/ExternalReview.tsx",
+    "title": "External-action requests pause for supervisor review",
+    "description": "Run status, sample result, and estimated usage stay visible",
+    "speakerNotes": "The run status, sample result, and estimated usage are shown in the local browser simulation; production services are not connected."
+  },
+  {
+    "id": "6eea6efb-05dd-4ac7-ae16-dd91dd8f88c8",
+    "position": 4,
     "filepath": "src/pages/slides/Workspace.tsx",
     "title": "One workspace for the full run",
-    "description": "A walkthrough of the five Relay workspace areas.",
+    "description": "Overview: run activity and workflow state; Runs: task prompt, timeline, and generated result",
     "speakerNotes": "Orient the audience to the five workspace areas and how they support one run from start to review. Treat the displayed workspace as a local simulation, not a deployed service-backed product."
   },
   {
+    "id": "a67cc3f8-a526-43d6-bd5d-7edab6ba2e21",
+    "position": 5,
+    "filepath": "src/pages/slides/WorkspaceDetails.tsx",
+    "title": "One workspace for the full run",
+    "description": "Approvals: review, approve, or provide feedback; Usage: runtime meter, demo credits, ledger, and CSV export; Settings: disconnected services and resettable demo data",
+    "speakerNotes": "These workspace areas are part of the local browser simulation; their services are not connected to production."
+  },
+  {
     "id": "bbd7c80e-3740-4e52-961c-936e887b0fa4",
-    "position": 4,
+    "position": 6,
     "filepath": "src/pages/slides/Transitions.tsx",
     "title": "See each transition, not just a final answer",
-    "description": "The browser simulation advances through each workflow state.",
+    "description": "Planning → tool execution → evaluation → correction → reporting",
     "speakerNotes": "Use the sequence to show how a run changes state, rather than focusing only on its final answer. These transitions are simulated in the browser; production execution through FastAPI and LangGraph is planned."
   },
   {
+    "id": "cfec463d-5b67-44ea-a5a4-ffcf6f8524f0",
+    "position": 7,
+    "filepath": "src/pages/slides/TransitionSimulation.tsx",
+    "title": "See each transition, not just a final answer",
+    "description": "The browser simulation advances through each state; No live tools run in this demo",
+    "speakerNotes": "The workflow states advance in the browser simulation only; no live tools are run, while production execution is planned."
+  },
+  {
     "id": "c0ba1ec1-a0d2-491f-b7be-bd1f3f708a78",
-    "position": 5,
+    "position": 8,
     "filepath": "src/pages/slides/Review.tsx",
     "title": "Human review is a state transition",
-    "description": "A local approval or feedback decision, with external action held back.",
+    "description": "External-action prompts pause before the proposed action; Approval resumes the local simulation only",
     "speakerNotes": "Show that approval or feedback is an explicit human decision in the workflow. In this demo the choice is local and does not trigger an external action; production integrations are not connected."
   },
   {
+    "id": "b0128eaf-bcf0-4566-bd85-611d2da01ae5",
+    "position": 9,
+    "filepath": "src/pages/slides/ReviewFeedback.tsx",
+    "title": "Human review is a state transition",
+    "description": "Feedback revises the draft and returns it for review; No message, file, or external service is changed",
+    "speakerNotes": "Feedback and redrafting are represented locally in the browser demo; no external message, file, or service is changed."
+  },
+  {
     "id": "98d2e815-bd29-48d2-b527-685e704e087d",
-    "position": 6,
+    "position": 10,
     "filepath": "src/pages/slides/SampleOutputs.tsx",
     "title": "Sample outputs make the demo tangible",
     "description": "Fictional locally generated output and sample signup data.",
@@ -49,7 +81,7 @@
   },
   {
     "id": "e30f5580-4ce8-45d4-99a5-7f1a2533810f",
-    "position": 7,
+    "position": 11,
     "filepath": "src/pages/slides/Usage.tsx",
     "title": "Usage math is visible and exportable",
     "description": "Illustrative runtime rate, demo credit calculation, and CSV ledger.",
@@ -57,7 +89,7 @@
   },
   {
     "id": "2be7c4e9-1573-4865-a6d0-9859f2e89e11",
-    "position": 8,
+    "position": 12,
     "filepath": "src/pages/slides/NextMilestone.tsx",
     "title": "The production runtime is the next milestone",
     "description": "Planned production services versus the current browser simulation.",

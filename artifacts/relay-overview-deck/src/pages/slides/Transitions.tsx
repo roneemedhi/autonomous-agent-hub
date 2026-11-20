@@ -6,10 +6,8 @@ export default function Transitions() {
         <div className="h-[.45vw] w-[4vw] rounded-full bg-[#6656df]" />
         <h1 className="mt-[2.2vh] max-w-[73vw] font-display text-[4.15vw] font-bold leading-[1.02] tracking-[-.065em]">See each transition, not just a final answer</h1>
       </div>
-      <div className="absolute left-[6vw] top-[31vh] w-[39vw] space-y-[3.3vh]">
+      <div className="absolute left-[6vw] top-[37vh] w-[39vw]">
         <p className="border-l-[.25vw] border-[#6656df] pl-[1.2vw] text-[2vw] leading-[1.45] text-[#465266]">Planning → tool execution → evaluation → correction → reporting</p>
-        <p className="border-l-[.25vw] border-[#d9dce4] pl-[1.2vw] text-[2vw] leading-[1.45] text-[#465266]">The browser simulation advances through each state</p>
-        <p className="border-l-[.25vw] border-[#d9dce4] pl-[1.2vw] text-[2vw] leading-[1.45] text-[#465266]">No live tools run in this demo</p>
       </div>
       <div className="absolute right-[6vw] top-[30vh] h-[56vh] w-[43vw] rounded-[1.7vw] bg-[#16202e] p-[2vw]">
         <div className="flex h-full flex-col justify-between">

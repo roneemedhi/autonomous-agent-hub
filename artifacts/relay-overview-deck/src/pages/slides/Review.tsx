@@ -6,7 +6,7 @@ export default function Review() {
         <div className="h-[.45vw] w-[4vw] rounded-full bg-[#6656df]" />
         <h1 className="mt-[2.2vh] max-w-[66vw] font-display text-[4.25vw] font-bold leading-[1.02] tracking-[-.065em]">Human review is a state transition</h1>
       </div>
-      <div className="absolute left-[6vw] top-[29vh] w-[53vw] space-y-[2.4vh]">
+      <div className="absolute left-[6vw] top-[35vh] w-[53vw] space-y-[3vh]">
         <div className="flex gap-[1vw]">
           <span className="mt-[.7vh] h-[.65vw] w-[.65vw] shrink-0 rounded-full bg-[#6656df]" />
           <p className="text-[2vw] leading-[1.42] text-[#465266]">External-action prompts pause before the proposed action</p>
@@ -14,14 +14,6 @@ export default function Review() {
         <div className="flex gap-[1vw]">
           <span className="mt-[.7vh] h-[.65vw] w-[.65vw] shrink-0 rounded-full bg-[#168768]" />
           <p className="text-[2vw] leading-[1.42] text-[#465266]">Approval resumes the local simulation only</p>
-        </div>
-        <div className="flex gap-[1vw]">
-          <span className="mt-[.7vh] h-[.65vw] w-[.65vw] shrink-0 rounded-full bg-[#6656df]" />
-          <p className="text-[2vw] leading-[1.42] text-[#465266]">Feedback revises the draft and returns it for review</p>
-        </div>
-        <div className="flex gap-[1vw]">
-          <span className="mt-[.7vh] h-[.65vw] w-[.65vw] shrink-0 rounded-full bg-[#18212f]" />
-          <p className="text-[2vw] leading-[1.42] text-[#465266]">No message, file, or external service is changed</p>
         </div>
       </div>
       <div className="absolute right-[5.8vw] top-[30vh] w-[32vw]">
