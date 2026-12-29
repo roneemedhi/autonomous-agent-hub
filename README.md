@@ -9,6 +9,8 @@ A supervised workspace for multi-step AI task runs. The live preview simulates t
 
 ![Autonomous Agent Hub overview with sample run metrics, a five stage agent workflow and a competitive landscape brief paused for approval](docs/preview-desktop.jpg)
 
+![Phone preview](docs/preview-phone.jpg)
+
 ## Who it is for
 
 Product and operations leaders who want agents doing real work, but need to see what is running, what it costs, and where a person still says yes.
