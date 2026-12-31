@@ -23,6 +23,7 @@ Product and operations leaders who want agents doing real work, but need to see 
 - A task composer with starter templates for summarising feedback, analysing a sample CSV and preparing a research brief.
 - Simulated usage metering in credits and dollars, calculated from run time, so the cost conversation happens before live services are connected.
 - Safety and setup screens that show the guardrails as a preview policy, including human review before external actions.
+- Light and dark themes (saved choice wins, else your system setting), WCAG AA text in both, 44px controls, and stored demo runs repaired on load so corrupted local data can never show NaN or Infinity usage.
 
 ## What to try first
 
