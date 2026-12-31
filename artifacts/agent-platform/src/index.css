@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #18212f;
   background: #f5f6f8;
   font-synthesis: none;
@@ -567,3 +567,155 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Batch 4 UI/UX and theme audit: AA in both themes, 44px targets,
+   overlap-free 320px to 2560px. Google Fonts removed (CSP font-src 'self'). */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; --ink: #eef2f8; --muted: #b6c2d2; --line: #334155; --panel: #16202e; }
+html, body { max-width: 100%; overflow-x: clip; }
+body { overflow-wrap: break-word; }
+button, a, input, select, textarea, summary { min-height: 44px; }
+.icon-button, .workspace-switch, .more-button, .notice-close, .drawer-close, .avatar-header { min-width: 44px; min-height: 44px; }
+.searchbox { height: 44px; }
+.searchbox input { min-height: 44px; }
+.theme-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+  border-radius: 8px; border: 1px solid #64748b; background: #ffffff; color: #18212f;
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.theme-toggle:hover { background: #f1f5f9; }
+:focus-visible { outline: 3px solid #5142c5; outline-offset: 2px; }
+/* Light-theme AA: the 7-10px muted greys were far under 4.5:1. */
+.crumbs, .eyebrow, .page-heading p, .metric-period, .metric-label, .metric-footnote,
+.demo-tag, .panel-heading p, .live-state, .pipeline-title, .pipeline-step small,
+.pipeline-footer, .run-main > span, .run-elapsed, .run-cost, .panel-bottom-note,
+.approval-time, .approval-description, .approval-action-detail > div span,
+.approval-progress, .approval-disclaimer, .approval-proposed-output p,
+.approval-proposed-output small, .activity-copy span, .activity-copy small,
+.app-footer, .footer-status, .filter-tab, .runs-table-head, .usage-table-head,
+.empty-state, .queue-copy span, .queue-copy small, .context-task span, .context-grid span,
+.context-log > span, .context-log p, .chart-y-labels, .chart-x-labels, .chart-legend,
+.billing-setup-label, .billing-setup-panel p, .billing-status-row, .usage-row,
+.ledger-id, .metering-equation, .ledger-row, .ledger-row small, .ledger-empty,
+.metering-footnote, .demo-event-trail, .settings-section-heading p, .integration-copy span,
+.model-preference-row span, .policy-row span, .tool-copy span, .stripe-settings-card p,
+.stripe-features span, .guardrails-card > p, .guardrail-stat, .guardrail-warning,
+.drawer-metrics span, .timeline-item span, .drawer-disclaimer, .modal-description,
+.demo-template-row > span, .notice-content span, .demo-data-banner { color: #475569; }
+.demo-tag, .approval-label, .risk-pill, .queue-count, .metering-state, .event-not-sent,
+.connection-pill.disconnected, .tool-state, .text-amber { color: #92400e; }
+.status-running, .usage-state-running { color: #1d4ed8; }
+.status-awaiting, .usage-state-awaiting-approval { color: #92400e; }
+.status-completed, .usage-state-completed { color: #065f46; }
+.status-correcting, .usage-state-correcting { color: #5b21b6; }
+.metric-amber, .activity-warning, .approval-icon, .queue-leading { color: #92400e; }
+.metric-green, .activity-success { color: #065f46; }
+.metric-blue, .activity-info { color: #075985; }
+.metric-violet { color: #5142c5; }
+.text-action, .activity-link, .app-footer a, .template-chip, .filter-tab.active { color: #5142c5; }
+.sidebar .workspace-label, .sidebar .profile-copy span, .sidebar .more-button,
+.sidebar .workspace-switch { color: #c3cedd; }
+.sidebar .nav-link { color: #d7dfeb; min-height: 44px; }
+.sidebar .sidebar-connect-card p, .sidebar .connect-progress-meta { color: #c3cedd; }
+.sidebar .connect-link { color: #c9c2ff; min-height: 44px; }
+::placeholder { color: #475569; opacity: 1; }
+/* Dark theme for the main workspace (sidebar is already dark). */
+[data-theme="dark"] body, [data-theme="dark"] .app-shell { background: #0b1220; color: #eef2f8; }
+[data-theme="dark"] .topbar, [data-theme="dark"] .panel, [data-theme="dark"] .metric-card,
+[data-theme="dark"] .approval-card, [data-theme="dark"] .run-drawer, [data-theme="dark"] .modal-card,
+[data-theme="dark"] .run-row, [data-theme="dark"] .approval-queue-item,
+[data-theme="dark"] .approval-empty-detail, [data-theme="dark"] .activity-link { background: #16202e; color: #eef2f8; border-color: #334155; }
+[data-theme="dark"] .searchbox, [data-theme="dark"] .soft-button, [data-theme="dark"] .feedback-button,
+[data-theme="dark"] .task-textarea, [data-theme="dark"] .select-like, [data-theme="dark"] .template-chip,
+[data-theme="dark"] .demo-tag, [data-theme="dark"] .approval-action-detail,
+[data-theme="dark"] .approval-proposed-output, [data-theme="dark"] .context-log p,
+[data-theme="dark"] .metering-equation, [data-theme="dark"] .demo-event-trail,
+[data-theme="dark"] .drawer-metrics > div { background: #0f172a; color: #eef2f8; border-color: #475569; }
+[data-theme="dark"] .integration-notice, [data-theme="dark"] .demo-data-banner,
+[data-theme="dark"] .drawer-disclaimer, [data-theme="dark"] .modal-connection-warning,
+[data-theme="dark"] .toast-notice, [data-theme="dark"] .guardrail-warning { background: #2a2110; color: #fde68a; border-color: #92400e; }
+[data-theme="dark"] .approval-safety-note, [data-theme="dark"] .run-result-card { background: #1e1b3a; color: #e0e7ff; border-color: #5142c5; }
+[data-theme="dark"] .billing-setup-panel { background: #16202e; }
+[data-theme="dark"] .page-heading h1, [data-theme="dark"] .panel-heading h2, [data-theme="dark"] .metric-value,
+[data-theme="dark"] .run-main strong, [data-theme="dark"] .approval-card h3, [data-theme="dark"] .activity-copy strong,
+[data-theme="dark"] .crumbs strong, [data-theme="dark"] .chart-total, [data-theme="dark"] .billing-setup-panel h2,
+[data-theme="dark"] .usage-run-name strong, [data-theme="dark"] .settings-section-heading h2,
+[data-theme="dark"] .integration-copy strong, [data-theme="dark"] .tool-copy strong,
+[data-theme="dark"] .stripe-settings-card h2, [data-theme="dark"] .drawer-header h2,
+[data-theme="dark"] .modal-heading h2, [data-theme="dark"] .empty-state strong,
+[data-theme="dark"] .queue-copy strong, [data-theme="dark"] .context-task strong,
+[data-theme="dark"] .context-grid strong, [data-theme="dark"] .metering-equation strong,
+[data-theme="dark"] .ledger-row > div strong, [data-theme="dark"] .ledger-row > strong,
+[data-theme="dark"] .timeline-item strong, [data-theme="dark"] .field-label,
+[data-theme="dark"] .drawer-metrics strong, [data-theme="dark"] .guardrail-stat strong,
+[data-theme="dark"] .model-preference-row strong, [data-theme="dark"] .policy-row strong,
+[data-theme="dark"] .approval-proposed-output strong, [data-theme="dark"] .approval-action-detail > div strong,
+[data-theme="dark"] .notice-content strong, [data-theme="dark"] .approval-safety-note strong { color: #f8fafc; }
+[data-theme="dark"] .crumbs, [data-theme="dark"] .eyebrow, [data-theme="dark"] .page-heading p,
+[data-theme="dark"] .metric-period, [data-theme="dark"] .metric-label, [data-theme="dark"] .metric-footnote,
+[data-theme="dark"] .panel-heading p, [data-theme="dark"] .live-state, [data-theme="dark"] .pipeline-title,
+[data-theme="dark"] .pipeline-step small, [data-theme="dark"] .pipeline-footer, [data-theme="dark"] .run-main > span,
+[data-theme="dark"] .run-elapsed, [data-theme="dark"] .run-cost, [data-theme="dark"] .panel-bottom-note,
+[data-theme="dark"] .approval-time, [data-theme="dark"] .approval-description,
+[data-theme="dark"] .activity-copy span, [data-theme="dark"] .activity-copy small, [data-theme="dark"] .app-footer,
+[data-theme="dark"] .filter-tab, [data-theme="dark"] .runs-table-head, [data-theme="dark"] .usage-table-head,
+[data-theme="dark"] .queue-copy span, [data-theme="dark"] .queue-copy small, [data-theme="dark"] .context-log p,
+[data-theme="dark"] .chart-y-labels, [data-theme="dark"] .chart-x-labels, [data-theme="dark"] .chart-legend,
+[data-theme="dark"] .billing-setup-panel p, [data-theme="dark"] .usage-row, [data-theme="dark"] .ledger-row,
+[data-theme="dark"] .ledger-row small, [data-theme="dark"] .settings-section-heading p,
+[data-theme="dark"] .integration-copy span, [data-theme="dark"] .tool-copy span,
+[data-theme="dark"] .stripe-settings-card p, [data-theme="dark"] .guardrails-card > p,
+[data-theme="dark"] .guardrail-stat, [data-theme="dark"] .drawer-metrics span,
+[data-theme="dark"] .timeline-item span, [data-theme="dark"] .modal-description,
+[data-theme="dark"] .approval-proposed-output p, [data-theme="dark"] .run-result-card p,
+[data-theme="dark"] .metering-equation, [data-theme="dark"] .demo-event-trail,
+[data-theme="dark"] .stripe-features span, [data-theme="dark"] .empty-state { color: #cbd5e1; }
+[data-theme="dark"] .status-running, [data-theme="dark"] .usage-state-running { color: #93c5fd; background: #172554; }
+[data-theme="dark"] .status-awaiting, [data-theme="dark"] .usage-state-awaiting-approval { color: #fcd34d; background: #451a03; }
+[data-theme="dark"] .status-completed, [data-theme="dark"] .usage-state-completed { color: #6ee7b7; background: #022c22; }
+[data-theme="dark"] .status-correcting, [data-theme="dark"] .usage-state-correcting { color: #c4b5fd; background: #2e1065; }
+[data-theme="dark"] .metric-violet, [data-theme="dark"] .run-symbol-lavender, [data-theme="dark"] .action-detail-icon { color: #c4b5fd; background: #2e1065; }
+[data-theme="dark"] .metric-amber, [data-theme="dark"] .run-symbol-peach { color: #fcd34d; background: #451a03; }
+[data-theme="dark"] .metric-green, [data-theme="dark"] .run-symbol-mint { color: #6ee7b7; background: #022c22; }
+[data-theme="dark"] .metric-blue, [data-theme="dark"] .run-symbol-blue { color: #7dd3fc; background: #082f49; }
+[data-theme="dark"] .text-action, [data-theme="dark"] .activity-link, [data-theme="dark"] .app-footer a,
+[data-theme="dark"] .filter-tab.active, [data-theme="dark"] .pipeline-active .pipeline-title,
+[data-theme="dark"] .pipeline-active small { color: #c4b5fd; }
+[data-theme="dark"] .demo-tag, [data-theme="dark"] .approval-label, [data-theme="dark"] .risk-pill,
+[data-theme="dark"] .queue-count, [data-theme="dark"] .metering-state, [data-theme="dark"] .event-not-sent,
+[data-theme="dark"] .connection-pill.disconnected, [data-theme="dark"] .tool-state, [data-theme="dark"] .text-amber { color: #fcd34d; }
+[data-theme="dark"] .theme-toggle { background: #16202e; color: #f1f5f9; border-color: #94a3b8; }
+[data-theme="dark"] .icon-button { color: #cbd5e1; }
+[data-theme="dark"] ::placeholder { color: #cbd5e1; }
+[data-theme="dark"] :focus-visible { outline-color: #c4b5fd; }
+@media (max-width: 620px) {
+  .theme-toggle span { display: none; }
+  .theme-toggle { padding: 8px; min-width: 44px; justify-content: center; }
+  .crumbs span:first-child { display: none; }
+}
+
+.approve-button, .feedback-button { min-height: 44px; }
+.avatar-sidebar { color: #ffffff; background: #5142c5; }
+.footer-divider { color: #475569; }
+[data-theme="dark"] .footer-divider { color: #cbd5e1; }
+[data-theme="dark"] .notice-content span, [data-theme="dark"] .demo-data-banner,
+[data-theme="dark"] .drawer-disclaimer, [data-theme="dark"] .modal-connection-warning,
+[data-theme="dark"] .toast-notice, [data-theme="dark"] .guardrail-warning { color: #fde68a; }
+[data-theme="dark"] .approval-action-detail > div span, [data-theme="dark"] .approval-progress,
+[data-theme="dark"] .approval-progress b, [data-theme="dark"] .approval-proposed-output small,
+[data-theme="dark"] .approval-disclaimer, [data-theme="dark"] .approval-feedback-note span,
+[data-theme="dark"] .context-task span, [data-theme="dark"] .context-grid span,
+[data-theme="dark"] .context-log > span, [data-theme="dark"] .billing-setup-label,
+[data-theme="dark"] .model-preference-row span, [data-theme="dark"] .policy-row span,
+[data-theme="dark"] .demo-template-row > span, [data-theme="dark"] .modal-kicker,
+[data-theme="dark"] .run-result-card .result-label { color: #cbd5e1; }
+.metering-equation i { color: #475569; }
+.ledger-state { color: #334155; background: #e2e8f0; }
+.guardrails-heading { color: #92400e; }
+[data-theme="dark"] .ledger-state { color: #cbd5e1; background: #1e293b; }
+[data-theme="dark"] .guardrails-heading { color: #fcd34d; }
+[data-theme="dark"] .filter-tab.active { background: #2e1065; }
+[data-theme="dark"] .queue-count, [data-theme="dark"] .metering-state,
+[data-theme="dark"] .tool-state, [data-theme="dark"] .connection-pill.disconnected,
+[data-theme="dark"] .risk-pill, [data-theme="dark"] .event-not-sent { background: #451a03; }
+[data-theme="dark"] .demo-event-trail strong { color: #f8fafc; }
+[data-theme="dark"] .metering-equation i { color: #cbd5e1; }
+.demo-data-banner .demo-tag { flex: 0 0 auto; }

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import ThemeToggle from './components/ThemeToggle';
+import { clampMoney, clampNumber, formatDuration as formatDurationSafe, formatMoney, sanitizeRuns } from './logic.js';
 import {
   Activity,
   ArrowDownRight,
@@ -139,15 +141,15 @@ const DEMO_STARTING_CREDITS = 1000;
 const workflowSteps = ['Planning', 'Executing tools', 'Evaluating output', 'Correcting', 'Reporting'];
 
 function money(value: number, decimals = 4) {
-  return `$${value.toFixed(decimals)}`;
+  return formatMoney(value, decimals);
 }
 
 function formatDuration(seconds: number) {
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  return formatDurationSafe(seconds);
 }
 
 function getRunAmount(run: Run) {
-  return (run.runtimeSeconds ?? 0) * (run.ratePerSecond ?? DEMO_RATE_PER_SECOND);
+  return clampMoney(clampNumber(run.runtimeSeconds, 0, 36000) * clampNumber(run.ratePerSecond ?? DEMO_RATE_PER_SECOND, 0, 1));
 }
 
 function getRunCredits(run: Run) {
@@ -177,7 +179,9 @@ function readSavedRuns(): Run[] {
     const saved = localStorage.getItem('relay-demo-runs-v1');
     if (!saved) return initialRuns;
     const parsed: unknown = JSON.parse(saved);
-    return Array.isArray(parsed) ? [...parsed as Run[], ...initialRuns.filter((sample) => !(parsed as Run[]).some((run) => run.id === sample.id))] : initialRuns;
+    if (!Array.isArray(parsed)) return initialRuns;
+    const clean = sanitizeRuns<Run>(parsed);
+    return [...clean, ...initialRuns.filter((sample) => !clean.some((run) => run.id === sample.id))];
   } catch {
     return initialRuns;
   }
@@ -232,6 +236,7 @@ function Header({
           <input aria-label="Search runs" placeholder="Search anything..." onChange={(event) => onSearch(event.target.value)} />
           <kbd><Command size={11} /> K</kbd>
         </label>
+        <ThemeToggle />
         <button className="icon-button notification-button" aria-label="Notifications" onClick={onNotify}><Bell size={17} /><i /></button>
         <button className="primary-button top-new-run" onClick={onNewRun}><Plus size={16} /> New run</button>
         <button className="avatar avatar-header" aria-label="Open profile">JD</button>
@@ -636,9 +641,9 @@ function UsagePage({ runs, onSettings, onExport }: { runs: Run[]; onSettings: ()
   const interactiveRuntime = interactiveRuns.reduce((sum, run) => sum + (run.runtimeSeconds ?? 0), 0);
   const meteredRuns = runs.filter((run) => run.runtimeSeconds !== undefined);
   const settledCredits = interactiveRuns.filter((run) => run.status === 'Completed' || run.status === 'Awaiting approval').reduce((sum, run) => sum + getRunCredits(run), 0);
-  const demoCreditsRemaining = Math.max(0, DEMO_STARTING_CREDITS - settledCredits);
+  const demoCreditsRemaining = clampNumber(DEMO_STARTING_CREDITS - settledCredits, 0, DEMO_STARTING_CREDITS);
   const monthlyTotal = 8.42 + interactiveUsage;
-  const formatRuntime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const formatRuntime = (seconds: number) => formatDurationSafe(seconds);
   return (
     <main className="main-content">
       <PageHeading eyebrow="BILLING" title="Usage & billing" description="Track estimated execution time and understand how usage is calculated." action={<button className="soft-button"><ChevronDown size={14} /> This month</button>} />
@@ -855,7 +860,7 @@ function App() {
       status: 'Correcting',
       runKind: 'simulation',
       approval: 'feedback',
-      feedback,
+      feedback: feedback.slice(0, 10000),
       stage: 3,
       steps: workflowSteps,
       output: makeDemoOutput(run.prompt ?? run.title, feedback),
@@ -875,7 +880,7 @@ function App() {
     setNotice('Demo approval recorded. The simulated run will continue; no external action will occur.');
   };
   const startDemoRun = () => {
-    const prompt = draft.trim();
+    const prompt = draft.trim().slice(0, 10000);
     if (!prompt) return;
     const id = `demo_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
     const runtimeSeconds = Math.max(18, 18 + Math.min(prompt.length, 100));
@@ -946,7 +951,7 @@ function App() {
         <p className="modal-description">Run a local simulation to explore the workflow, sample result, supervisor gate, and usage meter. No model or tools are called.</p>
         <div className="demo-template-row"><span>Try a demo prompt</span>{demoTemplates.map((template) => <button key={template.label} className="template-chip" onClick={() => setDraft(template.prompt)}>{template.label}</button>)}</div>
         <label className="field-label" htmlFor="task-prompt">Task instructions</label>
-        <textarea id="task-prompt" className="task-textarea" rows={4} placeholder="Example: Compare the public pricing pages for these three tools..." value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <textarea id="task-prompt" className="task-textarea" rows={4} maxLength={10000} placeholder="Example: Compare the public pricing pages for these three tools..." value={draft} onChange={(event) => setDraft(event.target.value)} />
         <div className="composer-safety"><Shield size={14} /><span>Prompts containing publish, send, post, write, delete, share, email, or upload pause for your demo approval.</span></div>
         <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Demo mode only</strong>Results are deterministic sample text. Python, web scraping, markdown writes, Claude, and Stripe are not invoked.</span></div>
         <div className="modal-actions"><button className="soft-button" onClick={() => setShowComposer(false)}>Cancel</button><button className="primary-button" onClick={startDemoRun} disabled={!draft.trim()}><Play size={14} /> Run demo task</button></div>
@@ -954,7 +959,7 @@ function App() {
       {showFeedback && <Modal title="Provide supervisor feedback" onClose={() => setShowFeedback(false)}>
         <p className="modal-description">Your note is applied to the simulated draft. The demo advances through correction and asks for approval again.</p>
         <label className="field-label" htmlFor="approval-feedback">Feedback for the agent</label>
-        <textarea id="approval-feedback" className="task-textarea" rows={4} placeholder="Describe what should change before this action can proceed..." value={feedback} onChange={(event) => setFeedback(event.target.value)} />
+        <textarea id="approval-feedback" className="task-textarea" rows={4} maxLength={10000} placeholder="Describe what should change before this action can proceed..." value={feedback} onChange={(event) => setFeedback(event.target.value)} />
         <div className="modal-connection-warning"><CircleAlert size={16} /><span><strong>Local simulation</strong>Feedback is saved in this browser’s demo run only. No agent or external system receives it.</span></div>
         <div className="modal-actions"><button className="soft-button" onClick={() => setShowFeedback(false)}>Cancel</button><button className="primary-button" onClick={saveFeedback} disabled={!feedback.trim()}><MessageSquareText size={14} /> Apply feedback</button></div>
       </Modal>}
